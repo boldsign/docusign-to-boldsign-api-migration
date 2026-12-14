@@ -1,84 +1,79 @@
-# Docusign to BoldSign API Migration Skill
+# DocuSign to BoldSign API Migration Skill
 
-A migration skill for converting existing Docusign eSignature integrations to BoldSign eSignature using .NET / C#.
+An AI agent skill that converts existing DocuSign eSignature integrations to BoldSign, in **C# / .NET, Node.js / TypeScript, Python, Java and PHP**. It includes a codebase scanner that finds every DocuSign SDK usage and maps it to the BoldSign equivalent.
 
-This repository packages the `BoldSign/` skill folder with the root `SKILL.md` entrypoint, which defines production‑ready rules and mappings for migrating Docusign SDK usage to BoldSign SDK usage.
-
----
-
-## What this repository includes
+## What is in this repository
 
 ```text
 docusign-to-boldsign-api-migration/
 ├── README.md
 ├── LICENSE.txt
 ├── gitignore.txt
-└── BoldSign/
-    └── SKILL.md
+├── BoldSign/
+│   ├── SKILL.md                     # workflow, concept and tab mapping, rules (all languages)
+│   ├── references/
+│   │   ├── csharp.md                # C# / .NET side-by-side code
+│   │   ├── nodejs.md                # Node.js / TypeScript side-by-side code
+│   │   ├── python.md                # Python side-by-side code
+│   │   ├── java.md                  # Java side-by-side code
+│   │   ├── php.md                   # PHP side-by-side code
+│   │   ├── webhooks.md              # Connect to BoldSign webhooks, signature check per language
+│   │   └── rest-and-status.md       # REST endpoints, statuses, rate limits, checklist
+│   └── scripts/
+│       └── scan_docusign.py         # codebase scanner (Python 3.8+, no dependencies)
+└── evals/
+    ├── evals.json                   # test prompts for the skill
+    └── fixtures/                    # small DocuSign samples in each language for the scanner
 ```
 
----
+## What the skill covers
 
-## What the skill helps with
+- Client setup: DocuSign JWT / OAuth and `accountId` to BoldSign API key or OAuth
+- Envelopes to documents, documents (base64) to file uploads
+- Recipients: signers, CC, **in-person signers** (with host), certified delivery, routing order
+- Tabs to form fields, including anchor strings to text tags
+- Templates: **`TemplateRole`** (`roleName`) to `Role` (`roleIndex`), with a role lookup helper and tab prefill
+- Embedded signing: **`RecipientViewRequest`** / `createRecipientView` to `getEmbeddedSignLink`
+- Embedded sending and drafts: `createSenderView` and `status: created` to embedded requests and `draftSend`
+- Status, download, audit trail, list, remind, void, delete
+- Webhooks: Connect and `eventNotification` to BoldSign webhooks, with HMAC signature verification
+- Sending on behalf of other users: JWT impersonation to sender identities
 
-Based on the migration guidance defined in `SKILL.md`, this skill helps with:
-
-- Authentication migration from Docusign to BoldSign
-- Envelope to Document mapping
-- Recipient and routing order migration
-- Tab to FormField mapping
-- Sending documents for signature
-- Embedded signing workflow migration
-- Template-based signing workflows
-- Status and lifecycle mapping
-- Downloading signed documents and audit logs
-- Listing and searching documents
-- Reminder, revoke, and delete operations
-- Webhook migration from Docusign Connect to BoldSign Webhooks
-
-The skill focuses exclusively on migration by replacing Docusign SDK constructs with equivalent BoldSign SDK constructs while preserving existing application logic and workflows.
-
----
-
-## Installation
+## Install
 
 1. Download or clone this repository.
-2. Copy the `BoldSign/` folder into your current Code Studio or AI agent skills workspace.
-3. Provide existing Docusign .NET source code and prompt the agent to perform migration.
+2. Copy the `BoldSign/` folder into your agent's skills folder (for Claude Code: `~/.claude/skills/` or `.claude/skills/` in your project).
+3. Ask the agent to migrate your DocuSign code, or point it at your repository.
 
----
+## Scan a codebase
+
+```bash
+python3 BoldSign/scripts/scan_docusign.py path/to/your/repo --format markdown > docusign-scan.md
+```
+
+The report lists the DocuSign packages to replace, the languages found and every DocuSign construct with file, line, the BoldSign equivalent, an effort rating (`direct`, `change`, `manual`) and the reference section to read. Use `--format json` for tooling, and `--fail-on-found` in CI to confirm nothing is left after the migration.
 
 ## Example prompts
 
-- `Migrate Docusign .NET SDK usage to BoldSign .NET SDK usage and generate an equivalent BoldSign source file.`
-- `Convert Docusign embedded signing workflow to BoldSign embedded signing.`
-- `Translate Docusign template-based envelope flow to BoldSign templates.`
-- `Replace Docusign SDK usage with BoldSign SDK equivalents in this C# implementation.`
-
----
-
-## Repository structure
-
-- `BoldSign/SKILL.md` contains the complete migration rules, mappings, and behavioral guidance.
-
----
+- `Migrate this Node.js DocuSign integration to BoldSign.`
+- `Scan this repo for DocuSign usage and plan the BoldSign migration.`
+- `Convert our Python embedded signing flow (createRecipientView) to BoldSign.`
+- `What is the BoldSign equivalent of TemplateRole with roleName in Java?`
+- `Rewrite this PHP in-person signing code for BoldSign.`
+- `Replace our DocuSign Connect webhook handler in C# with a BoldSign webhook.`
 
 ## Notes
 
-- This skill is intended for migration scenarios where Docusign code already exists.
-- Generated BoldSign code should be reviewed, integrated, and tested end-to-end.
-- Webhook-based status handling is preferred over polling after migration.
-
----
+- Generated code should be reviewed and tested end to end in a BoldSign sandbox before going live.
+- BoldSign sends documents asynchronously: handle the `SendFailed` webhook.
+- Use webhooks instead of polling for status.
 
 ## Related resources
 
 - BoldSign API documentation: https://developers.boldsign.com
+- BoldSign SDKs: [Node.js](https://github.com/boldsign/boldsign-node-sdk), [Python](https://github.com/boldsign/boldsign-python-sdk), [Java](https://github.com/boldsign/boldsign-java-sdk), [PHP](https://github.com/boldsign/boldsign-php-sdk), [.NET (NuGet)](https://www.nuget.org/packages/BoldSign.Api)
 - BoldSign website: https://boldsign.com
-
----
 
 ## License
 
-This project is licensed under the MIT License. See the `LICENSE.txt` file for details.
-
+This project is licensed under the MIT License. See `LICENSE.txt`.
