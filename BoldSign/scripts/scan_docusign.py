@@ -61,6 +61,11 @@ SKIP_DIRS = {
 MAX_FILE_BYTES = 2 * 1024 * 1024
 
 # A file counts as DocuSign code when it matches one of these. Context-gated rules only fire in such files.
+# DocuSign Connect HMAC: a base64 HMAC-SHA256 of the body alone. Flagged in source files that
+# mention DocuSign, because BoldSign signs "timestamp.body" as hex and sends a different header.
+CONNECT_HMAC = re.compile(r"createHmac\(\s*['\"]sha256['\"]|\bHMACSHA256\b|\bHmacSHA256\b"
+                          r"|\bhash_hmac\(|\bhmac\.new\(")
+
 DOCUSIGN_MARKER = re.compile(
     r"docusign[-_]esign|com\.docusign\.esign|DocuSign\\eSign|DocuSign\.eSign|require\(['\"]docusign"
     r"|from ['\"]docusign|\bEnvelopesApi\b|docusign\.net|account-d\.docusign\.com|account\.docusign\.com",
@@ -279,7 +284,9 @@ def scan(root, excludes):
         result["files_scanned"] += 1
         lang = SOURCE_EXT.get(ext, "Config")
         is_ds = bool(DOCUSIGN_MARKER.search(text))
-        if not is_ds and not OTHER_API.search(text) and not re.search(r"DOCUSIGN_|(?i:x[-_]docusign[-_]signature)", text):
+        connect_hmac_file = bool(is_source and re.search(r"docusign", text, re.IGNORECASE)
+                                 and CONNECT_HMAC.search(text) and re.search(r"base64", text, re.IGNORECASE))
+        if not is_ds and not connect_hmac_file and not OTHER_API.search(text) and not re.search(r"DOCUSIGN_|(?i:x[-_]docusign[-_]signature)", text):
             continue
         if is_source and is_ds:
             result["languages"][lang] += 1
@@ -305,6 +312,16 @@ def scan(root, excludes):
                                       else "references/" + r["section"] if r["section"].endswith(".md")
                                       else REFERENCE.get(lang, "references/rest-and-status.md")),
                         "section": r["section"],
+                    })
+            if connect_hmac_file:
+                m = CONNECT_HMAC.search(line)
+                if m:
+                    result["findings"].append({
+                        "file": rel, "line": lineno, "language": lang, "rule": "connect-hmac-compute",
+                        "category": "Webhooks", "match": m.group(0).strip(), "code": stripped[:160],
+                        "boldsign": "Verify X-BoldSign-Signature: hex HMAC-SHA256 of 't.body' with a 300 s "
+                                    "tolerance (WebhookUtility in Python, Java and PHP)",
+                        "effort": "change", "reference": "references/webhooks.md", "section": "webhooks.md",
                     })
     result["languages"] = dict(result["languages"])
     return result

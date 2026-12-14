@@ -112,6 +112,26 @@ class SingleLanguageDetection(unittest.TestCase):
         f = self.run_sample("t.php", "<?php\nuse DocuSign\\Admin\\Api\\UsersApi;\n")
         self.assertTrue(f, "DocuSign Admin API usage should be reported")
 
+    def test_connect_hmac_validation_flagged(self):
+        """Real DocuSign Connect validation code is plain HMAC with few DocuSign names."""
+        samples = {
+            "hmac.js": "// Validate a DocuSign Connect message\nconst h = crypto.createHmac('sha256', secret);\n"
+                       "return h.digest().toString('base64');\n",
+            "Hmac.cs": "namespace DocuSign.Connect { var h = new HMACSHA256(key); Convert.ToBase64String(h.ComputeHash(b)); }\n",
+            "Hmac.java": "package com.docusign.connect;\nMac m = Mac.getInstance(\"HmacSHA256\");\nBase64.getEncoder();\n",
+            "hmac.php": "<?php\nnamespace DocuSign\\Services;\n$h = hash_hmac(\n 'sha256', $p, $s);\nbase64_encode($h);\n",
+        }
+        for name, text in samples.items():
+            with self.subTest(name=name):
+                f = self.run_sample(name, text)
+                self.assertTrue(any(x["rule"] == "connect-hmac-compute" for x in f), f"{name} not flagged")
+                self.assertTrue(all(x["reference"] == "references/webhooks.md" for x in f
+                                    if x["rule"] == "connect-hmac-compute"))
+
+    def test_hmac_without_docusign_not_flagged(self):
+        f = self.run_sample("other.js", "const h = crypto.createHmac('sha256', s).digest('base64');\n")
+        self.assertEqual(f, [])
+
     def test_unrelated_code_not_flagged(self):
         f = self.run_sample("x.py", "class Signer:\n    pass\naccountId = 1\ndef get_document():\n    return None\n")
         self.assertEqual(f, [])

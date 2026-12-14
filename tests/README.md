@@ -30,7 +30,7 @@ If a toolchain is missing, its suite is reported as `SKIPPED`, never as passed. 
 
 ## Test cases
 
-### 1. Scanner (`tests/scanner/test_scan_docusign.py`, 17 tests)
+### 1. Scanner (`tests/scanner/test_scan_docusign.py`, 19 tests)
 
 Runs `BoldSign/scripts/scan_docusign.py` on `evals/fixtures` and on small inline samples.
 
@@ -52,6 +52,8 @@ Runs `BoldSign/scripts/scan_docusign.py` on `evals/fixtures` and on small inline
 | `test_php_connect_header` | PHP `$_SERVER['HTTP_X_DOCUSIGN_SIGNATURE_1']` is matched as a webhook finding |
 | `test_csharp_dll_reference` | A csproj `Reference Include="DocuSign.eSign.dll"` is detected as a package |
 | `test_other_docusign_apis_marked_out_of_scope` | DocuSign Admin API usage is reported (out of scope for this skill) |
+| `test_connect_hmac_validation_flagged` | DocuSign Connect HMAC validation code (base64 HMAC-SHA256 in a file that mentions DocuSign) is flagged in Node.js, C#, Java and PHP, with a pointer to `references/webhooks.md` |
+| `test_hmac_without_docusign_not_flagged` | HMAC code in a file that never mentions DocuSign is not flagged |
 | `test_unrelated_code_not_flagged` | Generic names like `Signer`, `accountId` and `get_document` in non-DocuSign code are ignored |
 
 `test_every_finding_points_to_a_reference` found a real bug while this suite was being written: webhook findings pointed to `webhooks.md` instead of `references/webhooks.md`. The scanner was fixed in this pull request.
@@ -105,7 +107,7 @@ The four skill fixes the evals pointed to are included in this pull request. The
 
 | Suite | Result |
 |---|---|
-| Scanner tests (17) | PASS |
+| Scanner tests (19) | PASS |
 | Python snippets, 9 blocks | PASS |
 | Python webhook, 7 tests | PASS |
 | Node snippets (`tsc --strict`) and webhook handler, 6 cases | PASS |
@@ -115,7 +117,8 @@ The four skill fixes the evals pointed to are included in this pull request. The
 
 ## Also run, not automated here
 
-- **Scanner on DocuSign's public code-example repos** (`code-examples-csharp`, `-java`, `-node`, `-php`, `-python`): 1,205 to 2,306 findings per repo, about 2 s each. A hand spot check of 15 manual findings showed all were true positives.
+- **Scanner on DocuSign's public code-example repos** (`code-examples-csharp`, `-java`, `-node`, `-php`, `-python`): 1,206 to 2,308 findings per repo, about 2 s each. A hand spot check of 15 manual findings showed all were true positives. The Connect HMAC rule found 7 Connect validation files across these repos, with no false positives.
+- **Scanner on 30 real DocuSign samples** (6 scenarios in 5 languages, copied from the repos above): 589 findings, all 5 languages and package files detected. This run showed the scanner missed DocuSign Connect HMAC validation code, and the `connect-hmac-compute` rule was added. The Python Connect sample never mentions DocuSign, so it still cannot be identified from that file alone.
 - **Scanner on the BoldSign SDK repos:** 0 findings.
 
 These repos are large and are not copied into this one. To repeat the check, clone them and run the scanner on each.
