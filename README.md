@@ -57,6 +57,15 @@ Run `bash tests/run_all.sh` from the repository root. It checks the scanner, com
 2. Copy the `BoldSign/` folder into your agent's skills folder (for Claude Code: `~/.claude/skills/` or `.claude/skills/` in your project).
 3. Ask the agent to migrate your DocuSign code, or point it at your repository.
 
+## Upgrading from the .NET-only version
+
+Earlier versions of this skill covered C# / .NET only and were named `docusign-to-boldsign-migration-dotnet`. The skill is now named **`docusign-to-boldsign-migration`** and covers C#, Node.js, Python, Java and PHP.
+
+- **Replace the old folder, do not add a second one.** Delete the `BoldSign/` folder you copied before, then copy the new one in its place. With both installed, the agent sees two overlapping skills and may pick the old one.
+- **Update anything that calls the skill by name.** If you type `/docusign-to-boldsign-migration-dotnet`, or name the skill in your own instructions, scripts or prompt templates, change it to `docusign-to-boldsign-migration`.
+- **Nothing else changes for .NET users.** The agent still picks the skill automatically for DocuSign migration requests. The C# guidance now lives in `BoldSign/references/csharp.md`, with fixes for drafts, KBA, in-person signers and webhook events.
+- **Existing installs keep working until you upgrade.** Your copied folder does not change when this repository is updated.
+
 ## Scan a codebase
 
 ```bash
