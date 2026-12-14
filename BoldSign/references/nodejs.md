@@ -26,6 +26,7 @@ const envelopesApi = new docusign.EnvelopesApi(apiClient);
 ```ts
 // BoldSign
 import { DocumentApi, TemplateApi } from 'boldsign';
+// CommonJS: const { DocumentApi, TemplateApi } = require('boldsign');
 
 const documentApi = new DocumentApi();               // default https://api.boldsign.com
 // const documentApi = new DocumentApi('https://eu-api.boldsign.com'); // EU accounts
@@ -123,7 +124,24 @@ console.log(created.documentId);
 // Send completes asynchronously: listen for Sent / SendFailed webhooks
 ```
 
-Anchor tabs: put text tags in the file and set `sendForSign.useTextTags = true`, or convert anchors to coordinates. Text tag syntax: https://developers.boldsign.com/documents/text-tags/
+Anchor tabs become **text tags**. In the document, replace each DocuSign anchor string (for example `/sn1/`) with a BoldSign text tag, then turn text tags on for the send. If you cannot edit the document, convert the anchors to fixed coordinates instead (`FormField` with `bounds`), and mark the coordinates `TODO(boldsign-migration)` until someone checks them against the real document.
+
+DocuSign anchor offsets (`anchorXOffset`, `anchorYOffset`) have no field in the tag itself: place the tag where the field should start. `TextTagDefinition` (sent in the text tag definitions list) has an `offset` setting; check the docs for how a document tag refers to a definition before relying on it.
+
+```ts
+// BoldSign: anchor tabs to text tags
+import { SendForSign } from 'boldsign';
+
+// Text tag syntax, typed into the document: {{field type|signer index|required|label|field id}}
+//   {{sign|1}}   signature for signer 1
+//   {{init|1}}   initials for signer 1
+//   {{date|1}}   date signed for signer 1
+//   {{text|1}}   text box for signer 1
+// The signer index is the 1-based position in the signers list.
+// Full syntax: https://developers.boldsign.com/documents/text-tags/
+const tagged = new SendForSign();
+tagged.useTextTags = true;
+```
 
 ## 3. Recipients, in-person signers and routing order
 
@@ -179,7 +197,7 @@ await envelopesApi.createEnvelope(accountId, { envelopeDefinition: env });
 
 ```ts
 // BoldSign
-import { TemplateApi, Role, ExistingFormField, SendForSignFromTemplateForm } from 'boldsign';
+import { TemplateApi, Role, ExistingFormField, SendForSignFromTemplateForm, DocumentCC } from 'boldsign';
 
 // 1. Map DocuSign roleName to BoldSign roleIndex once (cache the result)
 async function roleIndexFor(templateId: string, roleName: string): Promise<number> {
@@ -204,6 +222,9 @@ role.existingFormFields = [salary];
 // 3. Send
 const form = new SendForSignFromTemplateForm();
 form.title = 'Offer letter';
+const formCc = new DocumentCC();                 // DocuSign CarbonCopy on a template send
+formCc.emailAddress = 'manager@example.com';
+form.cc = [formCc];
 form.roles = [role];
 const created = await templateApi.sendUsingTemplate('BS_TEMPLATE_ID', form);
 console.log(created.documentId);
@@ -253,11 +274,16 @@ const sender = await envelopesApi.createSenderView(accountId, draft.envelopeId,
 
 ```ts
 // BoldSign
-import { EmbeddedDocumentRequest } from 'boldsign';
+import { EmbeddedDocumentRequest, DocumentCC } from 'boldsign';
 
 const req = new EmbeddedDocumentRequest();
 req.title = 'Contract';
 req.signers = [signer];
+const draftCc = new DocumentCC();                // CC works on embedded sends too
+draftCc.emailAddress = 'manager@example.com';
+req.cc = [draftCc];
+req.enableSigningOrder = true;                   // when signers have signerOrder
+req.useTextTags = true;                          // when the file carries text tags
 req.files = [fs.createReadStream('contract.pdf')];
 req.redirectUrl = 'https://yourapp.com/sent';
 req.showToolbar = true;
@@ -275,7 +301,7 @@ When the DocuSign draft was built from a template (`templateId` + `templateRoles
 
 ```ts
 // BoldSign: draft from a template
-import { EmbeddedSendTemplateFormRequest, Role } from 'boldsign';
+import { EmbeddedSendTemplateFormRequest, Role, DocumentCC } from 'boldsign';
 
 const role = new Role();
 role.roleIndex = await roleIndexFor('BS_TEMPLATE_ID', 'Employee');   // see section 4
@@ -285,6 +311,9 @@ role.signerEmail = 'john@example.com';
 const req = new EmbeddedSendTemplateFormRequest();
 req.title = 'Contract';
 req.roles = [role];
+const templateCc = new DocumentCC();
+templateCc.emailAddress = 'manager@example.com';
+req.cc = [templateCc];
 req.redirectUrl = 'https://yourapp.com/sent';
 req.showToolbar = true;
 req.showSaveButton = true;      // lets the sender save a draft

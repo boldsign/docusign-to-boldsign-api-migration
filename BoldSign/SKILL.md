@@ -59,10 +59,10 @@ Read only the file for the user's language:
 | Language | Reference | BoldSign package | DocuSign package |
 | --- | --- | --- | --- |
 | C# / .NET | `references/csharp.md` | `BoldSign.Api` (NuGet) | `DocuSign.eSign` |
-| Node.js / TypeScript | `references/nodejs.md` | `boldsign` (npm) | `docusign-esign` |
-| Python | `references/python.md` | `boldsign` (PyPI) | `docusign-esign` |
-| Java | `references/java.md` | `com.boldsign:boldsign-java` (Maven) | `com.docusign:docusign-esign-java` |
-| PHP | `references/php.md` | `boldsign/boldsign-php` (Composer) | `docusign/esign-client` |
+| Node.js / TypeScript | `references/nodejs.md` | `boldsign` (npm; tested with 4.0.0) | `docusign-esign` |
+| Python | `references/python.md` | `boldsign` (PyPI; tested with 4.0.0) | `docusign-esign` |
+| Java | `references/java.md` | `com.boldsign:boldsign-java` (Maven; tested with 8.0.0) | `com.docusign:docusign-esign-java` |
+| PHP | `references/php.md` | `boldsign/boldsign-php` (Composer; tested with 4.0.0) | `docusign/esign-client` |
 
 For webhooks read `references/webhooks.md`. For REST endpoints, statuses and limits read `references/rest-and-status.md`.
 
@@ -93,19 +93,20 @@ End with: what changed, behaviour differences the user must decide on (see below
 | `status: "created"` (draft) | `createEmbeddedRequestUrlDocument`, then `draftSend` | Status `Draft`. From a template: `TemplateApi.createEmbeddedRequestUrlTemplate`, then `draftSend` |
 | `Document.documentBase64` | `files` (file stream or path) or `fileUrls` | Multipart upload, not base64 JSON |
 | `Signer` | `DocumentSigner`, `signerType: Signer` | Tabs move to `formFields` on the signer |
-| `CarbonCopy` | `cc` list of `DocumentCC` (email only) | |
+| `CarbonCopy` | `cc` list of `DocumentCC` (email only) | Works on every send: `SendForSign`, template sends, and embedded document and template requests |
 | `InPersonSigner` | `DocumentSigner`, `signerType: InPersonSigner`, `hostEmail` | Host must be a user in the sender's BoldSign organization |
 | `CertifiedDelivery` | `signerType: Reviewer` | Closest match |
 | Editor, Agent, Intermediary, Witness | No equivalent | Flag to the user |
 | `routingOrder` | `signerOrder` plus `enableSigningOrder: true` | BoldSign ignores order unless enabled |
 | Tabs (`signHereTabs`, ...) | `FormField` with `fieldType` | See the tab table below |
 | `xPosition` / `yPosition` (strings) | `bounds` `Rectangle(x, y, width, height)` (numbers) | Width and height are required |
-| `anchorString` | Text tags in the file (`useTextTags: true`) | Or keep coordinates |
+| `anchorString` | Text tags in the file, such as `{{sign|1}}`, with `useTextTags: true` | Replace the anchor text in the document. Syntax and example in section 2 of each language reference. If the document cannot change, use coordinates and mark them TODO |
 | `TemplateRole.roleName` | `Role.roleIndex` (1 to 50) | Look up the index once from template properties |
 | `TemplateRole.tabs` (prefill) | `Role.existingFormFields` (id, value) | |
 | Composite templates | Send using multiple templates / merge and send | |
 | `RecipientViewRequest` + `createRecipientView` | `getEmbeddedSignLink(documentId, signerEmail, ..., signLinkValidTill, redirectUrl)` | No `clientUserId` needed |
-| `createSenderView` | `createEmbeddedRequestUrlDocument` (file) or `createEmbeddedRequestUrlTemplate` (template) | Returns `sendUrl` and `documentId` |
+| `createSenderView` | `createEmbeddedRequestUrlDocument` (file) or `createEmbeddedRequestUrlTemplate` (template) | Returns `sendUrl` and `documentId`. Sender view settings: see below |
+| `TemplatesApi.listTemplates` | `TemplateApi.listTemplates(page, ...)` | Paged; filters include template type, search key and labels |
 | `EventNotification` / Connect | Webhooks (account level or app level) | HMAC header `X-BoldSign-Signature` |
 | `accountId` on every call | Not used | Account comes from the API key or token |
 | Send on behalf (JWT `sub` per user) | Sender identities plus `onBehalfOf` | |
@@ -137,6 +138,17 @@ End with: what changed, behaviour differences the user must decide on (see below
 | `declineTabs` | Built in | Signers can decline by default |
 | `envelopeIdTabs` | `Label` | Or `hideDocumentId: false` |
 
+### Embedded sending options (sender view settings)
+
+| DocuSign (`EnvelopeViewRequest` / sender view settings) | BoldSign (`EmbeddedDocumentRequest`, `EmbeddedSendTemplateFormRequest`) |
+| --- | --- |
+| `returnUrl` | `redirectUrl` |
+| Starting screen (`startingScreen`) | `sendViewOption`: `PreparePage` or `FillingPage`. Closest match; confirm the screen with the BoldSign docs |
+| Show or hide header, back and send actions | `showToolbar`, `showSaveButton`, `showSendButton`, `showPreviewButton`, `showNavigationButtons`, `showTooltip` |
+| Locale | `locale` |
+| View URL lifetime | `sendLinkValidTill` |
+| Locking what the sender can edit, and other settings | No equivalent shown in the SDK. Mark `TODO(boldsign-migration)` |
+
 Field type spellings above match the Node, Python, Java and PHP SDKs (`TextBox`, `CheckBox`). The C# SDK uses enum members such as `FieldType.Textbox`; follow `references/csharp.md` for C#.
 
 ## Behaviour differences to raise with the user
@@ -149,7 +161,9 @@ Always call these out, because they change how the app behaves:
 4. **Signing order is opt-in.** Set `enableSigningOrder: true`.
 5. **Template roles are indexes.** Map each `roleName` to a `roleIndex`.
 6. **Template creation is asynchronous.** Wait for `TemplateCreated`.
-7. **Rate limits.** Use webhooks, not polling. See `references/rest-and-status.md`.
+7. **Rate limits.** Use webhooks, not polling. See `references/rest-and-status.md`, which also shows how to read rate-limit headers in each SDK.
+8. **Signing link right after a send.** Because the send is asynchronous, `getEmbeddedSignLink` can fail if it is called straight after `sendDocument`. Best: request the link when the user opens the signing page, after the `Sent` webhook. If the flow must redirect immediately, retry a few times with a short delay (for example 3 attempts, 2 seconds apart) and then show a "still preparing" message.
+9. **In-person signing link.** Which email to pass to `getEmbeddedSignLink` for an in-person signer (host or signer) is not confirmed in this skill. Mark it `TODO(boldsign-migration)` and test it in a sandbox.
 
 ## Hard rules
 

@@ -65,6 +65,20 @@ List filters (`listDocuments` `status`): `WaitingForMe`, `WaitingForOthers`, `Ne
 
 Retry a 429 after the `Retry-After` value, at most once or twice; do not loop.
 
+### Reading rate-limit headers and errors in each SDK
+
+DocuSign samples often log `X-RateLimit-Remaining` after each call. To keep that logging:
+
+| Language | Headers on a successful call | Headers and status on an error |
+| --- | --- | --- |
+| Python | `resp = document_api.send_document_with_http_info(send_for_sign=req)`, then `resp.headers`, `resp.status_code`, `resp.data` | `boldsign.ApiException`: `e.status`, `e.body`, `e.headers` |
+| Java | `ApiResponse<DocumentCreated> resp = documentApi.sendDocumentWithHttpInfo(req)`, then `resp.getHeaders()`, `resp.getStatusCode()`, `resp.getData()` | `com.boldsign.ApiException`: `e.getCode()`, `e.getResponseBody()`, `e.getResponseHeaders()` |
+| PHP | `[$data, $status, $headers] = $documentApi->sendDocumentWithHttpInfo($req)` | `BoldSign\ApiException`: `$e->getCode()`, `$e->getResponseBody()`, `$e->getResponseHeaders()` |
+| Node.js | Not available: methods resolve with the body only | `HttpError` (exported from `boldsign`): `err.statusCode`, `err.body`, `err.response.headers` |
+| C# | Check the .NET SDK for `...WithHttpInfo` methods (not verified here) | Check the .NET SDK's `ApiException` (not verified here) |
+
+Every API method has the same `...WithHttpInfo` form in Python, Java and PHP. If Node.js code must log rate-limit headers on every call, mark it `TODO(boldsign-migration)`: log them from `HttpError` on failures only.
+
 ## Configuration
 
 Remove:

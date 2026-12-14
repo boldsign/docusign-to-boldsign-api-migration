@@ -112,7 +112,21 @@ print(created.document_id)
 # Send completes asynchronously: listen for Sent / SendFailed webhooks
 ```
 
-Anchor tabs: add text tags to the file and pass `use_text_tags=True`, or convert anchors to coordinates. Syntax: https://developers.boldsign.com/documents/text-tags/
+Anchor tabs become **text tags**. In the document, replace each DocuSign anchor string (for example `/sn1/`) with a BoldSign text tag, then turn text tags on for the send. If you cannot edit the document, convert the anchors to fixed coordinates instead (`FormField` with `bounds`), and mark the coordinates `TODO(boldsign-migration)` until someone checks them against the real document.
+
+DocuSign anchor offsets (`anchorXOffset`, `anchorYOffset`) have no field in the tag itself: place the tag where the field should start. `TextTagDefinition` (sent in the text tag definitions list) has an `offset` setting; check the docs for how a document tag refers to a definition before relying on it.
+
+```python
+# BoldSign: anchor tabs to text tags
+# Text tag syntax, typed into the document: {{field type|signer index|required|label|field id}}
+#   {{sign|1}}   signature for signer 1
+#   {{init|1}}   initials for signer 1
+#   {{date|1}}   date signed for signer 1
+#   {{text|1}}   text box for signer 1
+# The signer index is the 1-based position in the signers list.
+# Full syntax: https:#developers.boldsign.com/documents/text-tags/
+tagged = boldsign.SendForSign(title="Contract", use_text_tags=True)
+```
 
 ## 3. Recipients, in-person signers and routing order
 
@@ -190,7 +204,11 @@ role = boldsign.Role(
     ],
 )
 
-form = boldsign.SendForSignFromTemplateForm(title="Offer letter", roles=[role])
+form = boldsign.SendForSignFromTemplateForm(
+    title="Offer letter",
+    roles=[role],
+    cc=[boldsign.DocumentCC(email_address="manager@example.com")],   # DocuSign CarbonCopy
+)
 created = template_api.send_using_template("BS_TEMPLATE_ID", form)
 print(created.document_id)
 ```
@@ -242,6 +260,9 @@ view = envelopes_api.create_sender_view(account_id, draft.envelope_id,
 req = boldsign.EmbeddedDocumentRequest(
     title="Contract",
     signers=[signer],
+    cc=[boldsign.DocumentCC(email_address="manager@example.com")],   # CC works on embedded sends too
+    enable_signing_order=True,     # when signers have signer_order
+    use_text_tags=True,            # when the file carries text tags
     files=["contract.pdf"],
     redirect_url="https://yourapp.com/sent",
     show_toolbar=True,
@@ -269,6 +290,7 @@ role = boldsign.Role(
 req = boldsign.EmbeddedSendTemplateFormRequest(
     title="Contract",
     roles=[role],
+    cc=[boldsign.DocumentCC(email_address="manager@example.com")],
     redirect_url="https://yourapp.com/sent",
     show_toolbar=True,
     show_save_button=True,     # lets the sender save a draft

@@ -137,7 +137,22 @@ System.out.println(created.getDocumentId());
 // Send completes asynchronously: listen for Sent / SendFailed webhooks
 ```
 
-Anchor tabs: add text tags to the file and call `sendForSign.setUseTextTags(true)`, or convert anchors to coordinates.
+Anchor tabs become **text tags**. In the document, replace each DocuSign anchor string (for example `/sn1/`) with a BoldSign text tag, then turn text tags on for the send. If you cannot edit the document, convert the anchors to fixed coordinates instead (`FormField` with `bounds`), and mark the coordinates `TODO(boldsign-migration)` until someone checks them against the real document.
+
+DocuSign anchor offsets (`anchorXOffset`, `anchorYOffset`) have no field in the tag itself: place the tag where the field should start. `TextTagDefinition` (sent in the text tag definitions list) has an `offset` setting; check the docs for how a document tag refers to a definition before relying on it.
+
+```java
+// BoldSign: anchor tabs to text tags
+// Text tag syntax, typed into the document: {{field type|signer index|required|label|field id}}
+//   {{sign|1}}   signature for signer 1
+//   {{init|1}}   initials for signer 1
+//   {{date|1}}   date signed for signer 1
+//   {{text|1}}   text box for signer 1
+// The signer index is the 1-based position in the signers list.
+// Full syntax: https://developers.boldsign.com/documents/text-tags/
+SendForSign tagged = new SendForSign();
+tagged.setUseTextTags(true);
+```
 
 ## 3. Recipients, in-person signers and routing order
 
@@ -217,6 +232,9 @@ role.setExistingFormFields(Arrays.asList(salary));
 
 SendForSignFromTemplateForm form = new SendForSignFromTemplateForm();
 form.setTitle("Offer letter");
+DocumentCC formCc = new DocumentCC();              // DocuSign CarbonCopy on a template send
+formCc.setEmailAddress("manager@example.com");
+form.setCc(Arrays.asList(formCc));
 form.setRoles(Arrays.asList(role));
 DocumentCreated created = templateApi.sendUsingTemplate("BS_TEMPLATE_ID", form);
 ```
@@ -270,6 +288,11 @@ ViewUrl senderView = envelopesApi.createSenderView(accountId, draft.getEnvelopeI
 // BoldSign
 EmbeddedDocumentRequest req = new EmbeddedDocumentRequest();
 req.setTitle("Contract");
+DocumentCC draftCc = new DocumentCC();             // CC works on embedded sends too
+draftCc.setEmailAddress("manager@example.com");
+req.setCc(Arrays.asList(draftCc));
+req.setEnableSigningOrder(true);                   // when signers have signerOrder
+req.setUseTextTags(true);                          // when the file carries text tags
 req.setSigners(Arrays.asList(signer));
 req.setFiles(Arrays.asList(new File("contract.pdf")));
 req.setRedirectUrl(URI.create("https://yourapp.com/sent"));
@@ -296,6 +319,9 @@ role.setSignerEmail("john@example.com");
 
 EmbeddedSendTemplateFormRequest tReq = new EmbeddedSendTemplateFormRequest();
 tReq.setTitle("Contract");
+DocumentCC templateCc = new DocumentCC();
+templateCc.setEmailAddress("manager@example.com");
+tReq.setCc(Arrays.asList(templateCc));
 tReq.setRoles(Arrays.asList(role));
 tReq.setRedirectUrl(URI.create("https://yourapp.com/sent"));
 tReq.setShowToolbar(true);

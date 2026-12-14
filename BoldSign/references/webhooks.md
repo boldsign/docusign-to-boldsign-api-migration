@@ -37,6 +37,8 @@ Always use the raw request body, not re-serialized JSON.
 
 **Use the SDK helper where there is one.** The Python, Java and PHP SDKs ship a `WebhookUtility` that does all four steps (`validate_signature` / `validateSignature`) and parses the payload (`parse_event` / `parseEvent`). In those languages, generate the handler with `WebhookUtility` as shown below. Do not hand-write the HMAC check there: it is easy to get the tolerance, the `s1` rotation signature or the constant-time compare wrong. Write the four steps by hand only in C# and Node.js, which have no helper, or when the app cannot load the BoldSign SDK in the webhook endpoint (say why in a comment).
 
+`validateSignature` returns nothing and **throws** when the request is not valid: catch the exception and answer 401. Python raises `ValueError` for an empty input and `boldsign.webhook_utility.BoldSignSignatureException` for a bad signature. Java and PHP throw `Exception` ("Signature mismatch", or a timestamp error), and PHP throws `InvalidArgumentException` for an empty input.
+
 ## Event mapping
 
 | DocuSign event | BoldSign `eventType` | Notes |

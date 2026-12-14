@@ -118,7 +118,24 @@ echo $created->getDocumentId();
 // Send completes asynchronously: listen for Sent / SendFailed webhooks
 ```
 
-Anchor tabs: add text tags to the file and call `$sendForSign->setUseTextTags(true)`, or convert anchors to coordinates.
+Anchor tabs become **text tags**. In the document, replace each DocuSign anchor string (for example `/sn1/`) with a BoldSign text tag, then turn text tags on for the send. If you cannot edit the document, convert the anchors to fixed coordinates instead (`FormField` with `bounds`), and mark the coordinates `TODO(boldsign-migration)` until someone checks them against the real document.
+
+DocuSign anchor offsets (`anchorXOffset`, `anchorYOffset`) have no field in the tag itself: place the tag where the field should start. `TextTagDefinition` (sent in the text tag definitions list) has an `offset` setting; check the docs for how a document tag refers to a definition before relying on it.
+
+```php
+// BoldSign: anchor tabs to text tags
+use BoldSign\Model\SendForSign;
+
+// Text tag syntax, typed into the document: {{field type|signer index|required|label|field id}}
+//   {{sign|1}}   signature for signer 1
+//   {{init|1}}   initials for signer 1
+//   {{date|1}}   date signed for signer 1
+//   {{text|1}}   text box for signer 1
+// The signer index is the 1-based position in the signers list.
+// Full syntax: https://developers.boldsign.com/documents/text-tags/
+$tagged = new SendForSign();
+$tagged->setUseTextTags(true);
+```
 
 ## 3. Recipients, in-person signers and routing order
 
@@ -200,6 +217,9 @@ $role->setExistingFormFields([$salary]);
 
 $form = new SendForSignFromTemplateForm();
 $form->setTitle('Offer letter');
+$formCc = new DocumentCC();                        // DocuSign CarbonCopy on a template send
+$formCc->setEmailAddress('manager@example.com');
+$form->setCc([$formCc]);
 $form->setRoles([$role]);
 $created = $templateApi->sendUsingTemplate('BS_TEMPLATE_ID', $form);
 echo $created->getDocumentId();
@@ -250,9 +270,15 @@ $senderView = $envelopesApi->createSenderView($accountId, $draft->getEnvelopeId(
 ```php
 // BoldSign
 use BoldSign\Model\EmbeddedDocumentRequest;
+use BoldSign\Model\DocumentCC;
 
 $req = new EmbeddedDocumentRequest();
 $req->setTitle('Contract');
+$draftCc = new DocumentCC();                       // CC works on embedded sends too
+$draftCc->setEmailAddress('manager@example.com');
+$req->setCc([$draftCc]);
+$req->setEnableSigningOrder(true);                 // when signers have signerOrder
+$req->setUseTextTags(true);                        // when the file carries text tags
 $req->setSigners([$signer]);
 $req->setFiles(['contract.pdf']);
 $req->setRedirectUrl('https://yourapp.com/sent');
@@ -273,6 +299,7 @@ When the DocuSign draft was built from a template (`templateId` + `templateRoles
 ```php
 // BoldSign: draft from a template
 use BoldSign\Model\EmbeddedSendTemplateFormRequest;
+use BoldSign\Model\DocumentCC;
 use BoldSign\Model\Role;
 
 $role = new Role();
@@ -282,6 +309,9 @@ $role->setSignerEmail('john@example.com');
 
 $tReq = new EmbeddedSendTemplateFormRequest();
 $tReq->setTitle('Contract');
+$templateCc = new DocumentCC();
+$templateCc->setEmailAddress('manager@example.com');
+$tReq->setCc([$templateCc]);
 $tReq->setRoles([$role]);
 $tReq->setRedirectUrl('https://yourapp.com/sent');
 $tReq->setShowToolbar(true);
