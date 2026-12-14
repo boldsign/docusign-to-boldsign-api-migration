@@ -31,6 +31,30 @@ The scanner also works on its own. Use it to size a migration before you start, 
 | **Solutions engineers and partners** | Scan a sample codebase and show the effort breakdown and the migrated code during a technical review. |
 | **Teams maintaining a BoldSign integration** | Use the references as one tested source of DocuSign to BoldSign mappings, and run the scanner in CI after the migration. |
 
+### What it does not do
+
+- **It is not a push-button converter.** The AI assistant writes the new code, but a developer still needs to review the changes, decide on each `TODO(boldsign-migration)` item and test every flow in a BoldSign sandbox before going live.
+- **It does not move data.** Existing DocuSign templates, documents and completed records are not copied to BoldSign. Recreate templates in BoldSign first, then update the template IDs and role indexes in the code.
+- **It covers DocuSign eSignature API code only.** Other DocuSign APIs (Admin, Click, Rooms, Monitor, WebForms, Maestro, Navigator) are out of scope. The scanner reports them so they are not missed.
+
+## How it works
+
+A skill does not run on its own. It gives the AI assistant knowledge and tools it would not otherwise have, and the assistant uses them while it works in the developer's codebase.
+
+| What the skill provides | File | How the assistant uses it |
+|---|---|---|
+| **A trigger description** | `BoldSign/SKILL.md` (frontmatter) | The assistant reads only this short description at first. When a request mentions migrating from DocuSign, or pastes DocuSign SDK code, it loads the rest of the skill. |
+| **A step-by-step workflow** | `BoldSign/SKILL.md` | Scan, load the reference for the project's language, migrate in a fixed order (setup, send, recipients, templates, embedded flows, lifecycle, webhooks, configuration), then hand over a summary. |
+| **Concept and field maps** | `BoldSign/SKILL.md` | Tables that map DocuSign concepts to BoldSign: envelope to document, tabs to form fields, `roleName` to `roleIndex`, `void` to `revoke`, statuses and events. |
+| **Behaviour differences and rules** | `BoldSign/SKILL.md` | Points the assistant must raise with the developer, such as asynchronous sending and `disableEmails` applying to every recipient. Rules it must follow: never invent a method, never hardcode keys, always verify webhook signatures, mark gaps with a TODO. |
+| **Side-by-side code per language** | `BoldSign/references/*.md` | DocuSign code next to the BoldSign equivalent for each task, in C#, Node.js, Python, Java and PHP. The assistant reads only the file for the project's language, plus `webhooks.md` and `rest-and-status.md` when needed. |
+| **A codebase scanner** | `BoldSign/scripts/scan_docusign.py` | The assistant runs it first to list every DocuSign call, with the BoldSign equivalent, an effort level and the reference section to read. This keeps the migration complete on large codebases. |
+
+Why it is built this way:
+- **Short at the start.** The assistant loads only what the task needs: the description first, then the workflow, then a single language file. Large codebases leave room for the actual code.
+- **Grounded in the real SDKs.** The assistant copies patterns from examples that are checked against the published SDKs, instead of recalling method names from memory. Without the skill, assistants in our evals called methods that do not exist.
+- **Complete.** The scanner finds every DocuSign call, so nothing is missed by reading files one at a time.
+
 ## What is in this repository
 
 ```text

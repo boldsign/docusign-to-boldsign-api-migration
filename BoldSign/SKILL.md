@@ -27,6 +27,10 @@ Use this skill when:
 
 Do not use it when the user is building a new BoldSign integration with no DocuSign code, or asks about DocuSign alone.
 
+Out of scope, so say so instead of guessing:
+- **Data migration.** This skill changes code, not account data. DocuSign templates, documents and completed records are not copied. Templates must be recreated in BoldSign first; then update the template IDs and role indexes in the code.
+- **Other DocuSign APIs.** Admin, Click, Rooms, Monitor, WebForms, Maestro and Navigator are not covered. The scanner reports them as out of scope.
+
 ## Workflow
 
 ### Step 1. Scan the codebase
