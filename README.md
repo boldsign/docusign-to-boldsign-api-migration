@@ -2,6 +2,35 @@
 
 An AI agent skill that converts existing DocuSign eSignature integrations to BoldSign, in **C# / .NET, Node.js / TypeScript, Python, Java and PHP**. It includes a codebase scanner that finds every DocuSign SDK usage and maps it to the BoldSign equivalent.
 
+## Overview
+
+This repository is an **AI agent skill**: a set of instructions and reference files that an AI coding assistant, such as Claude Code, loads when a developer asks for help. It teaches the assistant how to move code built on the DocuSign eSignature API to the BoldSign API.
+
+### What it does
+
+1. **Finds the DocuSign code.** A scanner script reads a codebase and lists every DocuSign call, file by file. Each finding comes with:
+   - the BoldSign equivalent
+   - an effort level: a direct swap, a change in shape or behaviour, or manual work
+2. **Rewrites the code.** The assistant follows side-by-side DocuSign and BoldSign examples in C#, Node.js, Python, Java and PHP. It keeps the application's structure and replaces only the eSignature layer, covering:
+   - sending, templates and recipients
+   - embedded signing and embedded sending
+   - drafts, status and downloads
+   - webhooks
+3. **Flags what does not map one to one.** It marks these with a `TODO(boldsign-migration)` comment, so nothing is dropped silently:
+   - DocuSign features with no direct BoldSign equivalent, such as witnesses or approve tabs
+   - behaviour differences, such as asynchronous sending and email settings
+
+The scanner also works on its own. Use it to size a migration before you start, or in CI to confirm that no DocuSign code remains.
+
+### Who it is for
+
+| Who | How it helps |
+|---|---|
+| **Developers moving from DocuSign to BoldSign** | Ask your AI assistant to migrate your code. It uses real BoldSign SDK methods, checked against the published SDKs, instead of guessing. |
+| **Teams evaluating BoldSign** | Run the scanner to see how much code would change and which parts need manual work, before committing to a switch. |
+| **Solutions engineers and partners** | Scan a sample codebase and show the effort breakdown and the migrated code during a technical review. |
+| **Teams maintaining a BoldSign integration** | Use the references as one tested source of DocuSign to BoldSign mappings, and run the scanner in CI after the migration. |
+
 ## What is in this repository
 
 ```text
