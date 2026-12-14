@@ -137,6 +137,7 @@ import { SendForSign } from 'boldsign';
 //   {{init|1}}   initials for signer 1
 //   {{date|1}}   date signed for signer 1
 //   {{text|1}}   text box for signer 1
+//   {{sign|1|*}} add * as the third part to make a field required
 // The signer index is the 1-based position in the signers list.
 // Full syntax: https://developers.boldsign.com/documents/text-tags/
 const tagged = new SendForSign();

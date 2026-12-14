@@ -4,7 +4,7 @@ Package: `BoldSign.Api` (NuGet). DocuSign package being replaced: `DocuSign.eSig
 
 This file keeps the C# guidance from the original .NET skill, with corrections from the current BoldSign SDKs. Webhooks, status mapping and REST endpoints for every language are in `webhooks.md` and `rest-and-status.md`.
 
-> SDK review: the public C# SDK repo was not reachable when this was built, so C# member names below come from the original skill and still need a check against `BoldSign.Api`. In particular confirm the template role class name (`Roles` here, `Role` in the Node, Python, Java and PHP SDKs) and the `DocumentSigner` constructor parameter `hostEmail`.
+> SDK check: class, method and enum names in this file were checked against the source of the public C# SDK (`boldsign/api-csharp-sdk`, December 2026). The template role class is `Roles` (`Role` in the Node, Python, Java and PHP SDKs). Build `DocumentSigner` with `signerName:` and `signerEmail:`; the `name:` / `emailAddress:` constructor is marked `[Obsolete]`. The snippets have not been compiled.
 
 | Scanner section | Heading in this file |
 | --- | --- |
@@ -249,7 +249,7 @@ var dateSignedField = new FormField
 var textField = new FormField
 {
     Id = "company_name",
-    FieldType = FieldType.Textbox,
+    FieldType = FieldType.TextBox,
     PageNumber = 1,
     Bounds = new Rectangle(x: 100, y: 300, width: 200, height: 30),
     IsRequired = true
@@ -257,8 +257,8 @@ var textField = new FormField
 
 // 4. Create signer (with form fields attached to the signer)
 var signer = new DocumentSigner(
-    name: "John Doe",
-    emailAddress: "john@example.com",
+    signerName: "John Doe",
+    signerEmail: "john@example.com",
     signerType: SignerType.Signer,
     formFields: new List<FormField> { signatureField, dateSignedField, textField }
 );
@@ -309,17 +309,17 @@ Console.WriteLine($"Document ID: {result.DocumentId}");
 | `signHereTabs` | `SignHere` | `FieldType.Signature` | Direct equivalent |
 | `initialHereTabs` | `InitialHere` | `FieldType.Initial` | Direct equivalent |
 | `dateSignedTabs` | `DateSigned` | `FieldType.DateSigned` | Auto-populated with sign date |
-| `textTabs` | `Text` | `FieldType.Textbox` | Free-text input |
+| `textTabs` | `Text` | `FieldType.TextBox` | Free-text input |
 | `checkboxTabs` | `Checkbox` | `FieldType.Checkbox` | Direct equivalent |
 | `radioGroupTabs` | `RadioGroup` | `FieldType.RadioButton` | Direct equivalent |
 | `listTabs` | `List` | `FieldType.Dropdown` | Dropdown selection |
 | `noteTabs` | `Note` | `FieldType.Label` | Read-only display text |
 | `attachmentTabs` | `SignerAttachment` | `FieldType.Attachment` | Signer uploads file |
-| `emailTabs` | `Email` | `FieldType.Textbox` | Use Textbox with validation |
+| `emailTabs` | `Email` | `FieldType.TextBox` | Use Textbox with validation |
 | `fullNameTabs` | `FullName` | `FieldType.Label` | Pre-fill with signer's name |
-| `companyTabs` | `Company` | `FieldType.Textbox` | Text field |
-| `titleTabs` | `Title` | `FieldType.Textbox` | Text field |
-| `numberTabs` | `ModelNumber` | `FieldType.Textbox` | Textbox (validate in app) |
+| `companyTabs` | `Company` | `FieldType.TextBox` | Text field |
+| `titleTabs` | `Title` | `FieldType.TextBox` | Text field |
+| `numberTabs` | `ModelNumber` | `FieldType.TextBox` | Textbox (validate in app) |
 | `dateTabs` | `ModelDate` | `FieldType.EditableDate` | Date picker |
 | `formulaTabs` | `FormulaTab` | `FieldType.Formula` + `FormulaFieldSettings` | Rewrite the expression by hand (syntax differs). If the value never changes while signing, a read-only Label with a pre-calculated value is simpler |
 | `approveTabs` | `Approve` | *(Not supported)* | Handle in app logic |
@@ -364,12 +364,13 @@ var signHere = new SignHere
 // BoldSign: Text Tags (embed in document before upload)
 // Syntax: {{*Field type*|*Signer Index*|*Required*|*Field label*|*Field ID*}}
 // In your Word/PDF document, add invisible text:
-//   {{sign|signer_index}}       → Signature field
-//   {{init|signer_index}}    → Initials field
-//   {{date|signer_index}}       → Date signed
-//   {{text|signer_index}}    → Text input
-// BoldSign auto-converts these to real fields on upload.
-// Reference: https://developers.boldsign.com/documents/text-tags/
+//   {{sign|1}}    → Signature field for signer 1
+//   {{init|1}}    → Initials field
+//   {{date|1}}    → Date signed
+//   {{text|1}}    → Text input
+//   {{sign|1|*}}  → Add * as the third part to make the field required
+// Send with UseTextTags = true. BoldSign converts these to real fields on upload.
+// Reference: https://developers.boldsign.com/text-tags/introduction/
 ```
 
 ---
@@ -406,15 +407,15 @@ var recipients = new Recipients
 var signers = new List<DocumentSigner>
 {
     new DocumentSigner(
-        name: "Signer",
-        emailAddress: "signer@example.com",
+        signerName: "Signer",
+        signerEmail: "signer@example.com",
         signerType: SignerType.Signer,
         signerOrder: 1,
         formFields: new List<FormField> { signatureField }
     ),
     new DocumentSigner(
-        name: "In-Person Signer",
-        emailAddress: "inperson@example.com",
+        signerName: "In-Person Signer",
+        signerEmail: "inperson@example.com",
         signerType: SignerType.InPersonSigner,
         signerOrder: 3,
         hostEmail: "host@example.com",   // DocuSign InPersonSigner.HostEmail
@@ -452,16 +453,16 @@ var signer2 = new Signer { RoutingOrder = "2", /* ... */ };
 ```csharp
 // BoldSign: Must explicitly enable signing order
 var signer1 = new DocumentSigner(
-    name: "First Signer",
-    emailAddress: "first@example.com",
+    signerName: "First Signer",
+    signerEmail: "first@example.com",
     signerType: SignerType.Signer,
     signerOrder: 1,
     formFields: new List<FormField> { field1 }
 );
 
 var signer2 = new DocumentSigner(
-    name: "Second Signer",
-    emailAddress: "second@example.com",
+    signerName: "Second Signer",
+    signerEmail: "second@example.com",
     signerType: SignerType.Signer,
     signerOrder: 2,
     formFields: new List<FormField> { field2 }
@@ -525,8 +526,8 @@ string signingUrl = viewUrl.Url;  // Expires in 5 minutes
 // BoldSign: Also two-step, but simpler
 // Step 1: Send document normally
 var signer = new DocumentSigner(
-    name: "John Doe",
-    emailAddress: "signer@example.com",
+    signerName: "John Doe",
+    signerEmail: "signer@example.com",
     signerType: SignerType.Signer,
     formFields: new List<FormField> { signatureField }
 );
@@ -593,8 +594,8 @@ string senderUrl = senderView.Url;
 ```csharp
 // BoldSign: Create embedded send request
 var signer = new DocumentSigner(
-    name: "Signer",
-    emailAddress: "signer@example.com",
+    signerName: "Signer",
+    signerEmail: "signer@example.com",
     signerType: SignerType.Signer
 );
 
@@ -617,9 +618,7 @@ string senderUrl = result.SendUrl;
 
 ### Draft from a template
 
-When the DocuSign draft was built from a template (`TemplateId` + `TemplateRoles`), create the draft from the BoldSign template instead. This is `POST /v1/template/createEmbeddedRequestUrl` (`createEmbeddedRequestUrlTemplate` in the Node, Python, Java and PHP SDKs). It takes an `EmbeddedSendTemplateFormRequest` with `Roles` (see Template Migration for the role index lookup) and returns `SendUrl` and `DocumentId`. Send the saved draft later with `DraftSend`.
-
-> **Check before use:** the C# method name on `TemplateClient` for this endpoint has not been verified against the .NET SDK.
+When the DocuSign draft was built from a template (`TemplateId` + `TemplateRoles`), create the draft from the BoldSign template instead. This is `POST /v1/template/createEmbeddedRequestUrl`. In C# call `templateClient.CreateEmbeddedRequestUrl(...)` (or `CreateEmbeddedRequestUrlAsync`) with an `EmbeddedTemplateRequest`, which takes `TemplateId` and `Roles` (see Template Migration for the role index lookup) plus the sender view settings. It returns `EmbeddedSendCreated` with `SendUrl` and `DocumentId`. The Node, Python, Java and PHP SDKs call this `createEmbeddedRequestUrlTemplate` with an `EmbeddedSendTemplateFormRequest`. Send the saved draft later with `DraftSend`.
 
 ---
 
@@ -838,18 +837,16 @@ documentClient.DeleteDocument(documentId);
 // BoldSign: Register identity once, then use onBehalfOf
 var senderIdentityClient = new SenderIdentityClient(apiClient);
 
-// Step 1: Register tenant identity (one-time)
-senderIdentityClient.CreateSenderIdentity(new CreateSenderIdentityRequest
+// Step 1: Register tenant identity (one-time). BoldSign emails the user for approval.
+senderIdentityClient.CreateSenderIdentity(new SenderIdentityRequest
 {
     Name = "Acme Corp",
     Email = "admin@acme.com"
 });
 
-// Step 2: Request approval (BoldSign sends email to tenant)
-senderIdentityClient.RequestForIdentityApproval(new ResendSenderIdentityRequest
-{
-    Email = "admin@acme.com"
-});
+// Step 2 (only if needed): resend the approval email, or ask again after a decline
+// senderIdentityClient.ResendInvitation("admin@acme.com");   // not approved yet
+// senderIdentityClient.RerequestSenderIdentity("admin@acme.com"); // declined
 // Tenant clicks Approve → SenderIdentityVerified webhook fires
 
 // Step 3: Send on behalf of tenant
@@ -886,8 +883,8 @@ var signer = new Signer
 ```csharp
 // BoldSign: Authentication options on signer
 var signer = new DocumentSigner(
-    name: "John Doe",
-    emailAddress: "john@example.com",
+    signerName: "John Doe",
+    signerEmail: "john@example.com",
     signerType: SignerType.Signer,
     authenticationType: AuthenticationType.AccessCode,
     formFields: new List<FormField> { signatureField }
