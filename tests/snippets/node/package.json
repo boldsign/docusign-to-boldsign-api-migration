@@ -1,0 +1,17 @@
+{
+  "name": "boldsign-migration-snippet-checks",
+  "private": true,
+  "description": "Type-checks the Node.js snippets in BoldSign/references against the published boldsign SDK",
+  "scripts": {
+    "check": "python3 build.py && tsc -p tsconfig.json && node test_webhook.js"
+  },
+  "dependencies": {
+    "boldsign": "4.0.0",
+    "express": "5.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/node": "22.10.2",
+    "typescript": "5.7.2"
+  }
+}

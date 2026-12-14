@@ -1,0 +1,12 @@
+snippets/node/node_modules/
+snippets/node/build/
+snippets/node/check.ts
+snippets/node/wh.ts
+snippets/node/package-lock.json
+snippets/java/lib/
+snippets/java/out/
+snippets/java/Check.java
+snippets/php/vendor/
+snippets/php/composer.lock
+snippets/php/check.php
+__pycache__/

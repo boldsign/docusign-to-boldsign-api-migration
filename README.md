@@ -21,10 +21,22 @@ docusign-to-boldsign-api-migration/
 │   │   └── rest-and-status.md       # REST endpoints, statuses, rate limits, checklist
 │   └── scripts/
 │       └── scan_docusign.py         # codebase scanner (Python 3.8+, no dependencies)
-└── evals/
-    ├── evals.json                   # test prompts for the skill
-    └── fixtures/                    # small DocuSign samples in each language for the scanner
+├── evals/
+│   ├── evals.json                   # test prompts for the skill, with assertions
+│   ├── fixtures/                    # small DocuSign samples in each language
+│   ├── harness/                     # runs migrated Node and Python code against the real SDK
+│   └── results/2026-12-14/          # eval report and every agent output (with and without the skill)
+└── tests/
+    ├── README.md                    # every test case and the latest results
+    ├── run_all.sh                   # runs all suites
+    ├── scanner/                     # unit tests for scan_docusign.py
+    ├── snippets/                    # checks reference code against the Python, Node, Java and PHP SDKs
+    └── webhooks/                    # signature verification tests
 ```
+
+## Testing
+
+Run `bash tests/run_all.sh` from the repository root. It checks the scanner, compiles or runs every Node.js, Python, Java and PHP snippet in `BoldSign/references` against the published SDKs, and tests webhook signature verification in each language. See `tests/README.md` for the test cases and `evals/results/2026-12-14/EVAL-REPORT.md` for the eval results.
 
 ## What the skill covers
 

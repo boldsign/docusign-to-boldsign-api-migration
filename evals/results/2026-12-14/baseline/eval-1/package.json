@@ -1,0 +1,1 @@
+{ "name": "app", "dependencies": { "boldsign": "^1.0.0", "express": "^4.0.0" } }

@@ -1,0 +1,126 @@
+# Tests for the DocuSign to BoldSign migration skill
+
+These are the tests used to check the skill before review. They check the **skill's own content**: that every BoldSign call in the references exists in the published SDKs, that the scanner finds what it should, and that the webhook guidance accepts and rejects the right requests. They make **no live BoldSign API calls**.
+
+## Run everything
+
+From the repository root:
+
+```bash
+bash tests/run_all.sh
+```
+
+You need Python 3.8+, Node 18+, JDK 11+ with Maven, and PHP 8.1+ with Composer. The script installs the pinned SDKs itself, except for Python:
+
+```bash
+pip install -r tests/snippets/python/requirements.txt
+```
+
+If a toolchain is missing, its suite is reported as `SKIPPED`, never as passed. The script exits with code 1 if any suite fails.
+
+## SDK versions tested
+
+| Language | Package | Version |
+|---|---|---|
+| Python | `boldsign` (PyPI) | 4.0.0 |
+| Node.js | `boldsign` (npm) | 4.0.0 |
+| Java | `com.boldsign:boldsign-java` (Maven) | 8.0.0 |
+| PHP | `boldsign/boldsign-php` (Composer) | 4.0.0 |
+| C# | not tested | No .NET SDK was available. See "Not covered" below |
+
+## Test cases
+
+### 1. Scanner (`tests/scanner/test_scan_docusign.py`, 17 tests)
+
+Runs `BoldSign/scripts/scan_docusign.py` on `evals/fixtures` and on small inline samples.
+
+| Test | What it checks |
+|---|---|
+| `test_total_findings` | The fixtures produce exactly 116 findings |
+| `test_effort_split` | 60 direct, 51 change, 5 manual |
+| `test_all_five_languages` | C#, Java, Node.js, PHP and Python are all detected |
+| `test_all_five_manifests` | `App.csproj`, `pom.xml`, `package.json`, `composer.json` and `requirements.txt` are flagged for an SDK swap |
+| `test_manual_items` | Witness, composite templates, formula tabs and approve tabs are marked manual |
+| `test_every_finding_points_to_a_reference` | Every finding names a reference file that exists |
+| `test_no_false_positives_in_clean` | Nothing in `fixtures/clean/` is flagged |
+| `test_clean_folder_has_no_findings` | Scanning `clean/` alone gives 0 findings |
+| `test_boldsign_code_is_not_flagged` | BoldSign SDK code is not reported as a DocuSign package |
+| `test_fail_on_found_with_docusign` | `--fail-on-found` exits 1 when DocuSign code remains |
+| `test_fail_on_found_when_clean` | `--fail-on-found` exits 0 on clean code |
+| `test_markdown_output` | The default Markdown report runs and shows the total |
+| `test_java_setters` | Java setters such as `setRoutingOrder` are matched |
+| `test_php_connect_header` | PHP `$_SERVER['HTTP_X_DOCUSIGN_SIGNATURE_1']` is matched as a webhook finding |
+| `test_csharp_dll_reference` | A csproj `Reference Include="DocuSign.eSign.dll"` is detected as a package |
+| `test_other_docusign_apis_marked_out_of_scope` | DocuSign Admin API usage is reported (out of scope for this skill) |
+| `test_unrelated_code_not_flagged` | Generic names like `Signer`, `accountId` and `get_document` in non-DocuSign code are ignored |
+
+`test_every_finding_points_to_a_reference` found a real bug while this suite was being written: webhook findings pointed to `webhooks.md` instead of `references/webhooks.md`. The scanner was fixed in this pull request.
+
+### 2. Reference snippets against the real SDKs
+
+Each check extracts every code block marked `BoldSign` from one reference file and verifies it against the real SDK.
+
+| Suite | File checked | How | What fails it |
+|---|---|---|---|
+| `snippets/python/check_snippets.py` | `python.md` (9 blocks) | Runs each block. API calls are replaced by stubs bound to the real method signatures | A method that does not exist, wrong arguments, or **an unknown model field**. The SDK normally ignores unknown fields silently, so the check patches models to reject them |
+| `snippets/node/` (`npm run check`) | `nodejs.md` (9 blocks) | `tsc --strict` against the SDK's type definitions | A wrong method, class, property or type |
+| `snippets/java/` | `java.md` (9 blocks) | `javac` against the SDK jars | A wrong method, class or argument type |
+| `snippets/php/` | `php.md` (9 blocks) | Runs each block. Each API call is checked by reflection against the real method | A method that does not exist, or the wrong number of arguments |
+
+**Do the checks catch mistakes?** Before committing, `createEmbeddedRequestUrlTemplate` was misspelled in all four references. All four checks failed (exit codes: Python 1, Node 2, Java 1, PHP 255). The files were then restored.
+
+### 3. Webhook signature checks
+
+Every language is tested against the scheme in `references/webhooks.md`: `HMAC-SHA256(secret, t + "." + rawBody)`, with a 300 second tolerance.
+
+| Case | Expected | Python | Java | PHP | Node.js |
+|---|---|---|---|---|---|
+| Valid signature | accept | ✅ | ✅ | ✅ | ✅ (200) |
+| Valid signature in `s1` (secret rotation) | accept | ✅ | | ✅ | ✅ (200) |
+| Wrong secret | reject | ✅ | ✅ | ✅ | ✅ (401) |
+| HMAC of the body without the timestamp | reject | ✅ | ✅ | ✅ | ✅ (401) |
+| Body changed after signing | reject | ✅ | | ✅ | |
+| Signature older than 300 s | reject | ✅ | ✅ | ✅ | ✅ (401) |
+| Missing header | reject | | | | ✅ (401) |
+| `parseEvent` reads `eventType` | `Completed` | ✅ | ✅ | ✅ | |
+
+Where each language is tested:
+- **Python, Java, PHP:** the SDK's `WebhookUtility`, which the skill now requires in those languages. Tests are in `webhooks/test_webhook_python.py`, `snippets/java/WebhookTest.java` and `webhooks/test_webhook_php.php`.
+- **Node.js:** there is no SDK helper, so the test runs the Express handler from `webhooks.md` as written and sends it real HTTP requests (`snippets/node/test_webhook.js`). This test showed that the snippet used `app` without creating it. `const app = express();` was added to `webhooks.md`.
+
+### 4. Evals (agent behaviour)
+
+`evals/evals.json` has six prompts with assertions. On 14 Dec 2026 each prompt was run by an agent with the skill and by one without it, and the output code was run against the real SDKs using the scripts in `evals/harness/`.
+
+Full results: `evals/results/2026-12-14/EVAL-REPORT.md`.
+
+| | With skill | Without skill |
+|---|---|---|
+| Assertions passed | 21 / 23 | 17 / 23 |
+| Migrated code that ran against the real SDK (evals 1, 2) | 2 / 2 | 0 / 2 |
+
+The four skill fixes the evals pointed to are included in this pull request. The evals were **not re-run** after those fixes.
+
+## Results on 14 Dec 2026 (IST)
+
+| Suite | Result |
+|---|---|
+| Scanner tests (17) | PASS |
+| Python snippets, 9 blocks | PASS |
+| Python webhook, 7 tests | PASS |
+| Node snippets (`tsc --strict`) and webhook handler, 6 cases | PASS |
+| Java snippets (`javac`) and webhook, 5 checks | PASS |
+| PHP snippets, 9 blocks | PASS |
+| PHP webhook, 7 checks | PASS |
+
+## Also run, not automated here
+
+- **Scanner on DocuSign's public code-example repos** (`code-examples-csharp`, `-java`, `-node`, `-php`, `-python`): 1,205 to 2,306 findings per repo, about 2 s each. A hand spot check of 15 manual findings showed all were true positives.
+- **Scanner on the BoldSign SDK repos:** 0 findings.
+
+These repos are large and are not copied into this one. To repeat the check, clone them and run the scanner on each.
+
+## Not covered
+
+- **C#:** `references/csharp.md` has not been compiled against the .NET SDK. Its method and constructor names come from the original skill.
+- **Live API behaviour:** nothing here calls the BoldSign API. Status values, validation errors and async timing come from the SDK source.

@@ -1,0 +1,5 @@
+- Read evals/fixtures/node/send.js (cat) and listed evals/fixtures/node/ and the workspace root
+- Read evals/fixtures/node/package.json (cat); mkdir -p evals/results/2026-12-14/baseline/eval-1
+- Wrote send.js and package.json to the output dir; ran `node --check send.js` (ok)
+- Wrote response.md and transcript-notes.md
+- No live APIs called; no other references consulted

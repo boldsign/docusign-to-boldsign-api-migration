@@ -96,6 +96,8 @@ public async Task<IActionResult> BoldSignWebhook()
 import express from 'express';
 import crypto from 'crypto';
 
+const app = express();
+
 app.post('/webhooks/boldsign', express.raw({ type: 'application/json' }), (req, res) => {
   const body = req.body.toString('utf8');
   const header = req.get('X-BoldSign-Signature') ?? '';

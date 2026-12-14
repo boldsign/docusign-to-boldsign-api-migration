@@ -139,7 +139,7 @@ RULES = [
     rule("document-base64", r"\b(?:documentBase64|document_base64|DocumentBase64)\b|'document_base64'",
          "Send", "files (stream or path) or fileUrls; multipart, not base64", "change", "2. Send an envelope"),
     rule("draft-status", r"""(?i)status['"]?\s*(?:=>|=|:)\s*['"]created['"]|setStatus\(\s*["']created["']\s*\)""",
-         "Send", "createEmbeddedRequestUrlDocument (save draft) then draftSend", "change", "6. Embedded sending and drafts"),
+         "Send", "createEmbeddedRequestUrlDocument (file) or createEmbeddedRequestUrlTemplate (template) to save a draft, then draftSend", "change", "6. Embedded sending and drafts"),
     rule("email-subject", r"\b(?:emailSubject|email_subject|EmailSubject)\b", "Send", "title", "direct", "2. Send an envelope"),
     rule("email-blurb", r"\b(?:emailBlurb|email_blurb|EmailBlurb)\b", "Send", "message", "direct", "2. Send an envelope"),
     rule("custom-fields", r"\b(?:customFields|custom_fields|CustomFields|TextCustomField|ListCustomField)\b",
@@ -301,9 +301,9 @@ def scan(root, excludes):
                         "file": rel, "line": lineno, "language": lang, "rule": r["id"],
                         "category": r["category"], "match": m.group(0).strip(),
                         "code": stripped[:160], "boldsign": r["boldsign"], "effort": r["effort"],
-                        "reference": (REFERENCE.get(lang, "references/rest-and-status.md")
-                                      if not r["section"].endswith(".md") and "SKILL.md" not in r["section"]
-                                      else r["section"]),
+                        "reference": ("SKILL.md" if "SKILL.md" in r["section"]
+                                      else "references/" + r["section"] if r["section"].endswith(".md")
+                                      else REFERENCE.get(lang, "references/rest-and-status.md")),
                         "section": r["section"],
                     })
     result["languages"] = dict(result["languages"])
@@ -363,7 +363,7 @@ def to_markdown(res):
         for x in items:
             out.append("| %d | `%s` | %s | %s | %s |" % (
                 x["line"], x["match"].replace("|", "\\|"), x["boldsign"].replace("|", "\\|"),
-                x["effort"], x["reference"] if x["reference"] == x["section"] else x["reference"] + ", " + x["section"]))
+                x["effort"], x["reference"] + ", " + x["section"] if x["section"][:1].isdigit() else x["reference"]))
     return "\n".join(out) + "\n"
 
 
