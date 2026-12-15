@@ -18,6 +18,14 @@ pip install -r tests/snippets/python/requirements.txt
 
 If a toolchain is missing, its suite is reported as `SKIPPED`, never as passed. The script exits with code 1 if any suite fails.
 
+**On Windows**, run the script from Git Bash. It uses the first of `python3`, `python` or `py` that really runs (Windows often has a `python3` that is only a Microsoft Store stub), and it uses the right Java classpath separator for the OS. To use a particular interpreter, such as a virtual environment with `boldsign` installed, set `PYTHON`:
+
+```bash
+PYTHON=.venv/Scripts/python.exe bash tests/run_all.sh
+```
+
+PHP on Windows needs the `curl`, `fileinfo`, `mbstring`, `openssl` and `zip` extensions turned on in `php.ini` for Composer to work.
+
 ## SDK versions tested
 
 | Language | Package | Version |
@@ -64,10 +72,10 @@ Each check extracts every code block marked `BoldSign` from one reference file a
 
 | Suite | File checked | How | What fails it |
 |---|---|---|---|
-| `snippets/python/check_snippets.py` | `python.md` (9 blocks) | Runs each block. API calls are replaced by stubs bound to the real method signatures | A method that does not exist, wrong arguments, or **an unknown model field**. The SDK normally ignores unknown fields silently, so the check patches models to reject them |
-| `snippets/node/` (`npm run check`) | `nodejs.md` (9 blocks) | `tsc --strict` against the SDK's type definitions | A wrong method, class, property or type |
-| `snippets/java/` | `java.md` (9 blocks) | `javac` against the SDK jars | A wrong method, class or argument type |
-| `snippets/php/` | `php.md` (9 blocks) | Runs each block. Each API call is checked by reflection against the real method | A method that does not exist, or the wrong number of arguments |
+| `snippets/python/check_snippets.py` | `python.md` (10 blocks) | Runs each block. API calls are replaced by stubs bound to the real method signatures | A method that does not exist, wrong arguments, or **an unknown model field**. The SDK normally ignores unknown fields silently, so the check patches models to reject them |
+| `snippets/node/` (`npm run check`) | `nodejs.md` (10 blocks) | `tsc --strict` against the SDK's type definitions | A wrong method, class, property or type |
+| `snippets/java/` | `java.md` (10 blocks) | `javac` against the SDK jars | A wrong method, class or argument type |
+| `snippets/php/` | `php.md` (10 blocks) | Runs each block. Each API call is checked by reflection against the real method | A method that does not exist, or the wrong number of arguments |
 
 **Do the checks catch mistakes?** Before committing, `createEmbeddedRequestUrlTemplate` was misspelled in all four references. All four checks failed (exit codes: Python 1, Node 2, Java 1, PHP 255). The files were then restored.
 
@@ -114,6 +122,24 @@ The four skill fixes the evals pointed to are included in this pull request. The
 | Java snippets (`javac`) and webhook, 5 checks | PASS |
 | PHP snippets, 9 blocks | PASS |
 | PHP webhook, 7 checks | PASS |
+
+## Results on 15 Dec 2026 (IST), Windows 11
+
+Run with `bash tests/run_all.sh` from Git Bash, using Python 3.12, Node 26, OpenJDK 21 with Maven 3.9.16, and PHP 8.4 with Composer 2.11.
+
+| Suite | Result |
+|---|---|
+| Scanner tests (19) | PASS |
+| Python snippets, 10 blocks | PASS |
+| Python webhook, 7 tests | PASS |
+| Node snippets (`tsc --strict`, 10 blocks) and webhook handler, 6 cases | PASS |
+| Java snippets (`javac`, 10 blocks) and webhook, 5 checks | PASS |
+| PHP snippets, 10 blocks | PASS |
+| PHP webhook, 7 checks | PASS |
+
+Before this run, the scanner reported Windows paths with `\` (now always `/`), and `run_all.sh` failed on Windows because of `python3` and the Java classpath separator. All three are fixed.
+
+On PHP 8.4, `boldsign/boldsign-php` 4.0.0 prints deprecation warnings (`WebhookEvent::__construct()` and `WebhookEventMetadata::__construct()`: implicitly nullable `$data`). The tests still pass. This is an SDK issue to raise with the SDK team.
 
 ## Also run, not automated here
 

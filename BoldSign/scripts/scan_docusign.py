@@ -255,7 +255,8 @@ def scan(root, excludes):
     result = {"root": os.path.abspath(root), "files_scanned": 0, "languages": Counter(),
               "packages": [], "findings": []}
     for path, name in walk(root, excludes):
-        rel = os.path.relpath(path, root)
+        # Always report "/" separators so the output is the same on every OS.
+        rel = os.path.relpath(path, root).replace(os.sep, "/")
         ext = os.path.splitext(name)[1].lower()
 
         if name in MANIFESTS or name.endswith(".csproj") or name.endswith(".fsproj"):
