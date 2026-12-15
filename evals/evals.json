@@ -1,0 +1,70 @@
+{
+  "skill_name": "docusign-to-boldsign-migration",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Migrate evals/fixtures/node/send.js from DocuSign to BoldSign.",
+      "expected_output": "A complete BoldSign Node.js file using TemplateApi.sendUsingTemplate with a roleIndex lookup, an embedded request plus draftSend for the 'created' status, webhook notes instead of eventNotification, and a TODO for the Witness recipient.",
+      "assertions": [
+        "Imports from 'boldsign', not 'docusign-esign'",
+        "No accountId arguments remain",
+        "roleName is mapped to roleIndex via templateApi.getProperties",
+        "status 'created' becomes a draft: createEmbeddedRequestUrlTemplate (draft from a template) or createEmbeddedRequestUrlDocument (draft from a file), with draftSend to send it later; sendUsingTemplate and sendDocument are not called",
+        "Witness is flagged as having no equivalent",
+        "voided becomes revokeDocument"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Convert this Python embedded signing code to BoldSign: evals/fixtures/python/sign.py",
+      "expected_output": "Uses document_api.send_document then get_embedded_sign_link with signer_email, sign_link_valid_till and redirect_url; explains clientUserId has no equivalent and mentions disable_emails.",
+      "assertions": [
+        "get_embedded_sign_link is used with redirect_url",
+        "client_user_id is removed",
+        "The answer mentions that BoldSign emails signers unless disable_emails is set",
+        "composite_templates and formula tabs are flagged for manual work"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "What is the BoldSign equivalent of an InPersonSigner in Java?",
+      "expected_output": "DocumentSigner with SignerTypeEnum.IN_PERSON_SIGNER and setHostEmail, with signerName to name and signerEmail to emailAddress, and enableSigningOrder if routing order is used.",
+      "assertions": [
+        "Uses DocumentSigner.SignerTypeEnum.IN_PERSON_SIGNER",
+        "Sets hostEmail",
+        "Mentions the host must be a user in the BoldSign organization"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Scan evals/fixtures for DocuSign usage and summarise the migration effort.",
+      "expected_output": "Runs scripts/scan_docusign.py, reports 5 languages and 5 package manifests, and lists the manual items (Witness, composite templates, formula tabs, approve tabs).",
+      "assertions": [
+        "scripts/scan_docusign.py is run",
+        "All five languages are reported",
+        "Manual items are listed separately"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Replace our DocuSign Connect webhook handler in PHP with BoldSign.",
+      "expected_output": "Uses BoldSign\\WebhookUtility::validateSignature and parseEvent, reads event.eventType, handles Completed and SendFailed, and downloads the signed PDF and audit log on Completed.",
+      "assertions": [
+        "Verifies X-BoldSign-Signature with WebhookUtility::validateSignature (a hand-written check is accepted only if the answer explains why the SDK helper cannot be used)",
+        "Handles SendFailed",
+        "Does not compare a plain HMAC of the body without the timestamp"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Migrate this C# CreateEnvelope call with SignHere anchor tabs and routing order to BoldSign: evals/fixtures/csharp/EnvelopeService.cs",
+      "expected_output": "Uses DocumentClient.SendDocument with DocumentSigner, FormField bounds or text tags for the anchor, EnableSigningOrder true, and GetEmbeddedSignLink in place of CreateRecipientView.",
+      "assertions": [
+        "EnableSigningOrder is set to true",
+        "Anchor string becomes text tags or explicit bounds",
+        "CreateRecipientView becomes GetEmbeddedSignLink",
+        "InPersonSigner maps to SignerType.InPersonSigner with a host email"
+      ]
+    }
+  ]
+}

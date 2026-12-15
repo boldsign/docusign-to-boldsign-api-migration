@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="BoldSign.Api" Version="*" />
+  </ItemGroup>
+</Project>

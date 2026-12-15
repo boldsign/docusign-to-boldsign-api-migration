@@ -1,0 +1,14 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>com.boldsign.migration</groupId>
+  <artifactId>snippet-checks</artifactId>
+  <version>1</version>
+  <description>Compiles the Java snippets in BoldSign/references against the published SDK</description>
+  <dependencies>
+    <dependency>
+      <groupId>com.boldsign</groupId>
+      <artifactId>boldsign-java</artifactId>
+      <version>8.0.0</version>
+    </dependency>
+  </dependencies>
+</project>
