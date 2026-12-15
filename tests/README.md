@@ -10,7 +10,7 @@ From the repository root:
 bash tests/run_all.sh
 ```
 
-You need Python 3.8+, Node 18+, JDK 11+ with Maven, and PHP 8.1+ with Composer. The script installs the pinned SDKs itself, except for Python:
+You need Python 3.8+, Node 18+, the .NET 8 SDK, JDK 11+ with Maven, and PHP 8.1+ with Composer. The script installs the pinned SDKs itself, except for Python:
 
 ```bash
 pip install -r tests/snippets/python/requirements.txt
@@ -34,7 +34,7 @@ PHP on Windows needs the `curl`, `fileinfo`, `mbstring`, `openssl` and `zip` ext
 | Node.js | `boldsign` (npm) | 4.0.0 |
 | Java | `com.boldsign:boldsign-java` (Maven) | 8.0.0 |
 | PHP | `boldsign/boldsign-php` (Composer) | 4.0.0 |
-| C# | not tested | No .NET SDK was available. See "Not covered" below |
+| C# | `BoldSign.Api` (NuGet) | 7.4.0 |
 
 ## Test cases
 
@@ -75,6 +75,7 @@ Each check extracts every code block marked `BoldSign` from one reference file a
 | `snippets/python/check_snippets.py` | `python.md` (10 blocks) | Runs each block. API calls are replaced by stubs bound to the real method signatures | A method that does not exist, wrong arguments, or **an unknown model field**. The SDK normally ignores unknown fields silently, so the check patches models to reject them |
 | `snippets/node/` (`npm run check`) | `nodejs.md` (10 blocks) | `tsc --strict` against the SDK's type definitions | A wrong method, class, property or type |
 | `snippets/java/` | `java.md` (10 blocks) | `javac` against the SDK jars | A wrong method, class or argument type |
+| `snippets/csharp/` | `csharp.md` (16 blocks) | `dotnet build` against the `BoldSign.Api` package. Each block becomes its own method; DocuSign "before" blocks are skipped | A wrong method, class, constructor, property or type |
 | `snippets/php/` | `php.md` (10 blocks) | Runs each block. Each API call is checked by reflection against the real method | A method that does not exist, or the wrong number of arguments |
 
 **Do the checks catch mistakes?** Before committing, `createEmbeddedRequestUrlTemplate` was misspelled in all four references. All four checks failed (exit codes: Python 1, Node 2, Java 1, PHP 255). The files were then restored.
@@ -83,19 +84,20 @@ Each check extracts every code block marked `BoldSign` from one reference file a
 
 Every language is tested against the scheme in `references/webhooks.md`: `HMAC-SHA256(secret, t + "." + rawBody)`, with a 300 second tolerance.
 
-| Case | Expected | Python | Java | PHP | Node.js |
-|---|---|---|---|---|---|
-| Valid signature | accept | ✅ | ✅ | ✅ | ✅ (200) |
-| Valid signature in `s1` (secret rotation) | accept | ✅ | | ✅ | ✅ (200) |
-| Wrong secret | reject | ✅ | ✅ | ✅ | ✅ (401) |
-| HMAC of the body without the timestamp | reject | ✅ | ✅ | ✅ | ✅ (401) |
-| Body changed after signing | reject | ✅ | | ✅ | |
-| Signature older than 300 s | reject | ✅ | ✅ | ✅ | ✅ (401) |
-| Missing header | reject | | | | ✅ (401) |
-| `parseEvent` reads `eventType` | `Completed` | ✅ | ✅ | ✅ | |
+| Case | Expected | Python | Java | PHP | Node.js | C# |
+|---|---|---|---|---|---|---|
+| Valid signature | accept | ✅ | ✅ | ✅ | ✅ (200) | ✅ (200) |
+| Valid signature in `s1` (secret rotation) | accept | ✅ | | ✅ | ✅ (200) | ✅ (200) |
+| Wrong secret | reject | ✅ | ✅ | ✅ | ✅ (401) | ✅ (401) |
+| HMAC of the body without the timestamp | reject | ✅ | ✅ | ✅ | ✅ (401) | ✅ (401) |
+| Body changed after signing | reject | ✅ | | ✅ | |  |
+| Signature older than 300 s | reject | ✅ | ✅ | ✅ | ✅ (401) | ✅ (401) |
+| Missing header | reject | | | | ✅ (401) | ✅ (401) |
+| `parseEvent` reads `eventType` | `Completed` | ✅ | ✅ | ✅ | |  |
 
 Where each language is tested:
 - **Python, Java, PHP:** the SDK's `WebhookUtility`, which the skill now requires in those languages. Tests are in `webhooks/test_webhook_python.py`, `snippets/java/WebhookTest.java` and `webhooks/test_webhook_php.php`.
+- **C#:** there is no SDK helper either. `snippets/csharp/WebhookTest.cs` calls the ASP.NET Core action from `webhooks.md`, unchanged, with signed requests.
 - **Node.js:** there is no SDK helper, so the test runs the Express handler from `webhooks.md` as written and sends it real HTTP requests (`snippets/node/test_webhook.js`). This test showed that the snippet used `app` without creating it. `const app = express();` was added to `webhooks.md`.
 
 ### 4. Evals (agent behaviour)
@@ -136,10 +138,24 @@ Run with `bash tests/run_all.sh` from Git Bash, using Python 3.12, Node 26, Open
 | Java snippets (`javac`, 10 blocks) and webhook, 5 checks | PASS |
 | PHP snippets, 10 blocks | PASS |
 | PHP webhook, 7 checks | PASS |
+| C# snippets (`dotnet build`, 16 blocks, `BoldSign.Api` 7.4.0) and webhook handler, 6 cases | PASS (after the fixes below) |
 
 Before this run, the scanner reported Windows paths with `\` (now always `/`), and `run_all.sh` failed on Windows because of `python3` and the Java classpath separator. All three are fixed.
 
 On PHP 8.4, `boldsign/boldsign-php` 4.0.0 prints deprecation warnings (`WebhookEvent::__construct()` and `WebhookEventMetadata::__construct()`: implicitly nullable `$data`). The tests still pass. This is an SDK issue to raise with the SDK team.
+
+**C# first compile (15 Dec).** Compiling `csharp.md` against `BoldSign.Api` 7.4.0 for the first time gave 11 errors in the reference, all now fixed:
+
+- `FormField` has no parameterless constructor and no `FieldType` property (it is `Type`). Every field is now built with named constructor arguments (`id:`, `type:`, `pageNumber:`, `bounds:`, `isRequired:`).
+- `EmbeddedDocumentRequest.RedirectUrl` and `EmbeddedSendCreated.SendUrl` are `Uri`, not `string`.
+- `DownloadDocument` and `DownloadAuditLog` return a `Stream`, not `byte[]`.
+- `SenderIdentityRequest` takes `name`, `email` and `notificationSettings` in its constructor. The C# SDK has no `RerequestSenderIdentity`.
+- In C# the draft send call is `DocumentClient.SendDocumentFromDraft(documentId)`, not `DraftSend`. Template embedded send is `TemplateClient.CreateEmbeddedRequestUrl(EmbeddedTemplateRequest)`.
+- Enum spellings in the tab table: `FieldType.CheckBox`, `FieldType.Drawing`, `FieldType.Company`, `FieldType.Title`.
+
+`DocumentSigner` accepts both `(name:, emailAddress:)` and `(signerName:, signerEmail:)`: the SDK has both constructors.
+
+**Do the checks catch mistakes?** Misspelling `GetEmbeddedSignLink` in `csharp.md` makes the C# build fail (exit 1), then it passes again once restored.
 
 ## Also run, not automated here
 
@@ -151,5 +167,4 @@ These repos are large and are not copied into this one. To repeat the check, clo
 
 ## Not covered
 
-- **C#:** `references/csharp.md` has not been compiled against the .NET SDK. Its method and constructor names come from the original skill.
 - **Live API behaviour:** nothing here calls the BoldSign API. Status values, validation errors and async timing come from the SDK source.

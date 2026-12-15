@@ -58,7 +58,7 @@ Read only the file for the user's language:
 
 | Language | Reference | BoldSign package | DocuSign package |
 | --- | --- | --- | --- |
-| C# / .NET | `references/csharp.md` | `BoldSign.Api` (NuGet) | `DocuSign.eSign` |
+| C# / .NET | `references/csharp.md` | `BoldSign.Api` (NuGet; tested with 7.4.0) | `DocuSign.eSign` |
 | Node.js / TypeScript | `references/nodejs.md` | `boldsign` (npm; tested with 4.0.0) | `docusign-esign` |
 | Python | `references/python.md` | `boldsign` (PyPI; tested with 4.0.0) | `docusign-esign` |
 | Java | `references/java.md` | `com.boldsign:boldsign-java` (Maven; tested with 8.0.0) | `com.docusign:docusign-esign-java` |
@@ -149,7 +149,7 @@ End with: what changed, behaviour differences the user must decide on (see below
 | View URL lifetime | `sendLinkValidTill` |
 | Locking what the sender can edit, and other settings | No equivalent shown in the SDK. Mark `TODO(boldsign-migration)` |
 
-Field type spellings above match the Node, Python, Java and PHP SDKs (`TextBox`, `CheckBox`). The C# SDK uses enum members such as `FieldType.Textbox`; follow `references/csharp.md` for C#.
+Field type spellings above match the Node, Python, Java and PHP SDKs (`TextBox`, `CheckBox`). The C# SDK uses the same spellings as enum members (`FieldType.TextBox`, `FieldType.CheckBox`), but `FormField` is built with constructor arguments (`type:`), not a `FieldType` property; follow `references/csharp.md` for C#.
 
 ## Behaviour differences to raise with the user
 

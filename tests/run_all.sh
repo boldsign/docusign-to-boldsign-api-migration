@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs every test suite for the migration skill. Run from the repository root:
 #   bash tests/run_all.sh
-# Needs: Python 3.8+, Node 18+, JDK 11+ with Maven, PHP 8.1+ with Composer.
+# Needs: Python 3.8+, Node 18+, .NET 8 SDK, JDK 11+ with Maven, PHP 8.1+ with Composer.
 # A suite whose tools are missing is reported as SKIPPED, not as passed.
 # Works on Linux, macOS and Windows (Git Bash). Set PYTHON to choose the interpreter,
 # for example PYTHON=.venv/Scripts/python.exe on Windows.
@@ -69,6 +69,16 @@ if [ -n "$PY" ] && have mvn && have javac; then
     java -cp "out${CPSEP}lib/*" WebhookTest'
 else
   skip "Java snippets" "mvn, javac or Python"
+fi
+
+if [ -n "$PY" ] && have dotnet; then
+  run "C# snippets (csharp.md, dotnet build) and webhook handler" bash -c '
+    cd tests/snippets/csharp &&
+    "$PY" build.py &&
+    dotnet build -nologo -v q &&
+    dotnet run --no-build'
+else
+  skip "C# snippets" "dotnet or Python"
 fi
 
 if [ -n "$PY" ] && have composer && have php; then

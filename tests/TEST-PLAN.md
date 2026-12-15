@@ -32,10 +32,10 @@ The branch's own [tests/README.md](README.md) and [EVAL-REPORT.md](../evals/resu
 
 | # | Where | Problem |
 |---|---|---|
-| D-1 | [csharp.md](../BoldSign/references/csharp.md) lines 37–38, 79, 84, 97, 99, 123–125 | The DocuSign "before" code uses `Docusign.eSign`. The real package and namespace are `DocuSign.eSign`, as line 3 of the same file says. This was carried over from `main`. |
+| D-1 | [csharp.md](../BoldSign/references/csharp.md) lines 37–38, 79, 84, 97, 99, 123–125 | The DocuSign "before" code uses `Docusign.eSign`. The real package and namespace are `DocuSign.eSign`, as line 3 of the same file says. This was carried over from `main`. **Fixed 15 Dec.** |
 | D-2 | [run_all.sh](run_all.sh) Java step | `java -cp "out:lib/*"`: on Windows (Git Bash) the classpath separator must be `;`, so this step fails there. **Fixed 15 Dec:** `run_all.sh` picks `;` or `:` from `uname`. |
 | D-3 | [run_all.sh](run_all.sh) | Calls `python3`. On Windows, `python3` is often missing or a Microsoft Store stub, so the scanner suite may fail or wrongly report itself as SKIPPED. **Fixed 15 Dec:** `run_all.sh` uses the first of `$PYTHON`, `python3`, `python` or `py` that really runs. |
-| D-4 | [csharp.md](../BoldSign/references/csharp.md) | Uses `DocumentSigner(signerName:, signerEmail:)`. The eval-6 agent with the skill wrote `name:` / `emailAddress:`. Confirm against the SDK (EVAL-REPORT §8 Q1). |
+| D-4 | [csharp.md](../BoldSign/references/csharp.md) | Uses `DocumentSigner(signerName:, signerEmail:)`. The eval-6 agent with the skill wrote `name:` / `emailAddress:`. Confirm against the SDK (EVAL-REPORT §8 Q1). **Resolved 15 Dec:** `BoldSign.Api` 7.4.0 has both constructors, so both spellings compile. |
 | D-5 | [scan_docusign.py](../BoldSign/scripts/scan_docusign.py) | On Windows the scanner reports paths with `\` (for example `node\package.json`), so `test_all_five_manifests` fails. Report paths with `/` (`as_posix()`) so the output is the same on every OS. *(Found in the S1 run on 15 Dec.)* **Fixed 15 Dec.** |
 | D-6 | [package.json](snippets/node/package.json) `check` script, [run_all.sh](run_all.sh) | When `python3` is missing (the Windows Store stub), `npm run check` stops at its first step. Through `run_all.sh` this could be reported as PASS instead of FAIL or SKIPPED. Check for a working Python first, or call `python`. *(Found in the S1 run on 15 Dec.)* **Fixed 15 Dec:** `run_all.sh` runs the Node build, `tsc` and webhook steps itself with the detected Python; any failing step marks the suite FAIL. |
 | D-7 | [tests/README.md](README.md) | Says each language has 9 snippet blocks; the Python and Node checkers now find 10. Update the counts. **Fixed 15 Dec** (all 4 languages now show 10 blocks). |
@@ -46,7 +46,7 @@ The branch's own [tests/README.md](README.md) and [EVAL-REPORT.md](../evals/resu
 |---|---|---|
 | Python 3.8+ with `boldsign==4.0.0` | Scanner, Python snippets, webhook | Python 3.12 ✅ (run `pip install`) |
 | Node 18+ | Node snippets, webhook | Node 26 ✅ |
-| .NET 8 SDK with `BoldSign.Api` (latest) | C# compile (new) | ❌ install needed |
+| .NET 8 SDK with `BoldSign.Api` (latest) | C# compile (new) | ✅ .NET SDK 8.0.428 (winget), `BoldSign.Api` 7.4.0 |
 | JDK 11+ and Maven | Java snippets | ✅ OpenJDK 21 (winget) + Maven 3.9.16 in `%USERPROFILE%\tools` |
 | PHP 8.1+ and Composer | PHP snippets, webhook | ✅ PHP 8.4 NTS (winget, `php.ini` in `%USERPROFILE%\tools\php` via `PHPRC`) + Composer 2.11 |
 | BoldSign sandbox account | Live tests (new): API key, webhook secret, 2 templates, 1 approved sender identity, a second user in the org (to act as in-person host), a brand | needed |
@@ -93,6 +93,19 @@ S1-01 (Linux) and S1-03 (CI) are still to do. S1-02 (Windows) passes.
 | S2-05 | C# webhook handler from `webhooks.md`, tested like the Node one: valid signature, `s1` header, wrong secret, body-only HMAC, expired, missing header | Accepts or rejects exactly as the Node test does |
 | S2-06 | Compile the DocuSign "before" code after fixing D-1, against `DocuSign.eSign` | Compiles (or is clearly marked as pseudo-code) |
 | S2-07 | Rate-limit helper: `ApiException.ErrorCode` and the `Retry-After` header | Correct property names |
+
+**S2 results, 15 Dec 2026** (new suite `tests/snippets/csharp/`, part of `run_all.sh`):
+
+| ID | Result |
+|---|---|
+| S2-01 | ✅ All 16 BoldSign blocks compile against `BoldSign.Api` 7.4.0, after fixing 11 errors in `csharp.md`: the `FormField` initializer (no parameterless constructor; the property is `Type`), `Uri`-typed `RedirectUrl`/`SendUrl`, `Stream` downloads, the `SenderIdentityRequest` constructor |
+| S2-02 | ✅ `DocumentSigner` has both `(name, emailAddress)` and `(signerName, signerEmail)` constructors. `GetEmbeddedSignLink(documentId, signerEmail, signLinkValidTill, redirectUrl, countryCode, phoneNumber)`: a different order from Node. The C# SDK has no `RerequestSenderIdentity` |
+| S2-03 | ✅ `FieldType`: Signature, Initial, CheckBox, TextBox, Label, DateSigned, RadioButton, Image, Attachment, EditableDate, Hyperlink, Dropdown, Title, Company, Formula, Drawing. `SignerType`: Signer, Reviewer, InPersonSigner. `AuthenticationType` includes KBA. The tab table and SKILL.md note are fixed to match |
+| S2-04 | ✅ C# template draft is `TemplateClient.CreateEmbeddedRequestUrl(EmbeddedTemplateRequest)`; the draft send is `DocumentClient.SendDocumentFromDraft(documentId)` (not `DraftSend`) |
+| S2-05 | ✅ The webhooks.md C# handler passes all 6 cases (valid, `s1`, wrong secret, body-only HMAC, expired, missing header) |
+| S2-06 | ⏸ DocuSign "before" code not compiled. The `DocuSign.eSign` casing is fixed (D-1) |
+| S2-07 | ✅ `ApiException.ErrorCode` exists. There is no headers property on the exception |
+| Extra | ❌ The 30-sample C# output (`migration-run/csharp/boldsign`, 14 Dec) **does not compile**: 7 errors. 6 come from the old `csharp.md` patterns (`FormField` initializer, `Uri`), 1 from the agent (`.Count` on an `IEnumerable`). Re-run that migration with the fixed reference |
 
 ### S3. Consistency between files (P2)
 

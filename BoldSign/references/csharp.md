@@ -34,8 +34,8 @@ var index = props.Roles.First(r => string.Equals(r.Name, "Employee", StringCompa
 ```csharp
 // Docusign: JWT or Auth Code flow required
 // Every API call needs: accessToken + accountId + basePath
-using Docusign.eSign.Api;
-using Docusign.eSign.Client;
+using DocuSign.eSign.Api;
+using DocuSign.eSign.Client;
 
 var apiClient = new ApiClient("https://demo.docusign.net/restapi");
 apiClient.Configuration.DefaultHeader.Add("Authorization", "Bearer " + accessToken);
@@ -76,12 +76,12 @@ var documentClient = new DocumentClient(apiClient);
 | Account ID | Required in every API call | Not required (inferred from key/token) |
 | Base URL (dev) | `https://demo.docusign.net/restapi` | `https://api.boldsign.com` (sandbox toggle in dashboard) |
 | Base URL (prod) | `https://na1.docusign.net/restapi` (varies by region) | `https://api.boldsign.com` (US) / `https://eu-api.boldsign.com` (EU) |
-| SDK package | `Docusign.eSign` (NuGet) | `BoldSign.Api` (NuGet) |
+| SDK package | `DocuSign.eSign` (NuGet) | `BoldSign.Api` (NuGet) |
 | Token refresh | Developer manages refresh token rotation | API Key never expires; OAuth uses sliding refresh |
 
 ### Migration Action
 
-1. Replace `Install-Package Docusign.eSign` with `Install-Package BoldSign.Api`
+1. Replace `Install-Package DocuSign.eSign` with `Install-Package BoldSign.Api`
 2. Replace OAuth token management with a simple API key header (for server-to-server)
 3. Remove all `accountId` parameters from API calls
 4. Update base URL from Docusign endpoint to BoldSign endpoint
@@ -94,9 +94,9 @@ var documentClient = new DocumentClient(apiClient);
 
 ```bash
 # Docusign
-dotnet add package Docusign.eSign
+dotnet add package DocuSign.eSign
 # or
-Install-Package Docusign.eSign
+Install-Package DocuSign.eSign
 ```
 
 ### BoldSign
@@ -120,9 +120,9 @@ This is the most common operation. Docusign calls it "creating an envelope"; Bol
 ### Docusign: Create and Send Envelope
 
 ```csharp
-using Docusign.eSign.Api;
-using Docusign.eSign.Client;
-using Docusign.eSign.Model;
+using DocuSign.eSign.Api;
+using DocuSign.eSign.Client;
+using DocuSign.eSign.Model;
 
 // 1. Setup client
 var apiClient = new ApiClient("https://demo.docusign.net/restapi");
@@ -231,29 +231,27 @@ var documentFile = new DocumentFileStream
 };
 
 // 3. Create form fields (equivalent to Docusign tabs)
-var signatureField = new FormField
-{
-    FieldType = FieldType.Signature,
-    PageNumber = 1,
-    Bounds = new Rectangle(x: 100, y: 200, width: 200, height: 50),
-    IsRequired = true
-};
+// FormField has no parameterless constructor: pass values as named arguments.
+// Always give `id:` (it picks the constructor overload and must be unique in the document).
+var signatureField = new FormField(
+    id: "sign_1",
+    type: FieldType.Signature,
+    pageNumber: 1,
+    bounds: new Rectangle(x: 100, y: 200, width: 200, height: 50),
+    isRequired: true);
 
-var dateSignedField = new FormField
-{
-    FieldType = FieldType.DateSigned,
-    PageNumber = 1,
-    Bounds = new Rectangle(x: 300, y: 200, width: 150, height: 30)
-};
+var dateSignedField = new FormField(
+    id: "date_signed_1",
+    type: FieldType.DateSigned,
+    pageNumber: 1,
+    bounds: new Rectangle(x: 300, y: 200, width: 150, height: 30));
 
-var textField = new FormField
-{
-    Id = "company_name",
-    FieldType = FieldType.TextBox,
-    PageNumber = 1,
-    Bounds = new Rectangle(x: 100, y: 300, width: 200, height: 30),
-    IsRequired = true
-};
+var textField = new FormField(
+    id: "company_name",          // DocuSign tabLabel
+    type: FieldType.TextBox,
+    pageNumber: 1,
+    bounds: new Rectangle(x: 100, y: 300, width: 200, height: 30),
+    isRequired: true);
 
 // 4. Create signer (with form fields attached to the signer)
 var signer = new DocumentSigner(
@@ -293,7 +291,7 @@ Console.WriteLine($"Document ID: {result.DocumentId}");
 | Tab positioning | `XPosition`/`YPosition` (string) | `Bounds` rectangle (x, y, width, height) |
 | CC recipients | Separate `CarbonCopy` recipient type | Separate `DocumentCC` recipient |
 | Send status | `Status = "sent"` to send immediately | Sends immediately on API call (no draft by default) |
-| Draft mode | `Status = "created"` | `CreateEmbeddedRequestUrl` (sender saves a draft) then `DraftSend` to send it; status `Draft` |
+| Draft mode | `Status = "created"` | `CreateEmbeddedRequestUrl` (sender saves a draft) then `SendDocumentFromDraft(documentId)` to send it; status `Draft` |
 | Document ID | String in response (`EnvelopeId`) | String in response (`DocumentId`) |
 | Async behavior | Synchronous (envelope created on return) | **Asynchronous**: must listen for `Sent`/`SendFailed` webhook |
 | Subject/Message | `EmailSubject` / `EmailBlurb` | `Title` / `Message` |
@@ -310,21 +308,21 @@ Console.WriteLine($"Document ID: {result.DocumentId}");
 | `initialHereTabs` | `InitialHere` | `FieldType.Initial` | Direct equivalent |
 | `dateSignedTabs` | `DateSigned` | `FieldType.DateSigned` | Auto-populated with sign date |
 | `textTabs` | `Text` | `FieldType.TextBox` | Free-text input |
-| `checkboxTabs` | `Checkbox` | `FieldType.Checkbox` | Direct equivalent |
+| `checkboxTabs` | `Checkbox` | `FieldType.CheckBox` | Direct equivalent |
 | `radioGroupTabs` | `RadioGroup` | `FieldType.RadioButton` | Direct equivalent |
 | `listTabs` | `List` | `FieldType.Dropdown` | Dropdown selection |
 | `noteTabs` | `Note` | `FieldType.Label` | Read-only display text |
 | `attachmentTabs` | `SignerAttachment` | `FieldType.Attachment` | Signer uploads file |
 | `emailTabs` | `Email` | `FieldType.TextBox` | Use Textbox with validation |
 | `fullNameTabs` | `FullName` | `FieldType.Label` | Pre-fill with signer's name |
-| `companyTabs` | `Company` | `FieldType.TextBox` | Text field |
-| `titleTabs` | `Title` | `FieldType.TextBox` | Text field |
+| `companyTabs` | `Company` | `FieldType.Company` | Company field |
+| `titleTabs` | `Title` | `FieldType.Title` | Title field |
 | `numberTabs` | `ModelNumber` | `FieldType.TextBox` | Textbox (validate in app) |
 | `dateTabs` | `ModelDate` | `FieldType.EditableDate` | Date picker |
 | `formulaTabs` | `FormulaTab` | `FieldType.Formula` + `FormulaFieldSettings` | Rewrite the expression by hand (syntax differs). If the value never changes while signing, a read-only Label with a pre-calculated value is simpler |
 | `approveTabs` | `Approve` | *(Not supported)* | Handle in app logic |
 | `declineTabs` | `Decline` | *(Built-in)* | Signers can decline natively |
-| `drawTabs` | `Draw` | `FieldType.Image` | Image upload as alternative |
+| `drawTabs` | `Draw` | `FieldType.Drawing` | Signer draws in the field |
 | `envelopeIdTabs` | `EnvelopeId` | `FieldType.Label` | Pre-fill with DocumentId |
 
 ### Positioning Conversion
@@ -339,14 +337,13 @@ var signHere = new SignHere
     YPosition = "200"
 };
 
-// BoldSign: Rectangle bounds with x, y, width, height (all integers)
-var signatureField = new FormField
-{
-    FieldType = FieldType.Signature,
-    PageNumber = 1,   // int, not string
-    Bounds = new Rectangle(x: 100, y: 200, width: 200, height: 50),
-    IsRequired = true
-};
+// BoldSign: Rectangle bounds with x, y, width, height (numbers, not strings)
+var signatureField = new FormField(
+    id: "sign_1",
+    type: FieldType.Signature,
+    pageNumber: 1,   // int, not string
+    bounds: new Rectangle(x: 100, y: 200, width: 200, height: 50),
+    isRequired: true);
 ```
 
 ### Anchor Tags / AutoPlace → Text Tags
@@ -608,17 +605,18 @@ var embeddedRequest = new EmbeddedDocumentRequest
     ShowSaveButton = true,
     ShowSendButton = true,
     ShowNavigationButtons = true,
-    RedirectUrl = "https://yourapp.com/send-complete"
+    RedirectUrl = new Uri("https://yourapp.com/send-complete")   // Uri, not string
 };
 
 var result = documentClient.CreateEmbeddedRequestUrl(embeddedRequest);
-string senderUrl = result.SendUrl;
+string senderUrl = result.SendUrl.ToString();   // SendUrl is a Uri
+string draftDocumentId = result.DocumentId;
 // Embed in <iframe>
 ```
 
 ### Draft from a template
 
-When the DocuSign draft was built from a template (`TemplateId` + `TemplateRoles`), create the draft from the BoldSign template instead. This is `POST /v1/template/createEmbeddedRequestUrl`. In C# call `templateClient.CreateEmbeddedRequestUrl(...)` (or `CreateEmbeddedRequestUrlAsync`) with an `EmbeddedTemplateRequest`, which takes `TemplateId` and `Roles` (see Template Migration for the role index lookup) plus the sender view settings. It returns `EmbeddedSendCreated` with `SendUrl` and `DocumentId`. The Node, Python, Java and PHP SDKs call this `createEmbeddedRequestUrlTemplate` with an `EmbeddedSendTemplateFormRequest`. Send the saved draft later with `DraftSend`.
+When the DocuSign draft was built from a template (`TemplateId` + `TemplateRoles`), create the draft from the BoldSign template instead. This is `POST /v1/template/createEmbeddedRequestUrl`. In C# call `templateClient.CreateEmbeddedRequestUrl(...)` (or `CreateEmbeddedRequestUrlAsync`) with an `EmbeddedTemplateRequest`, which takes `TemplateId` and `Roles` (see Template Migration for the role index lookup) plus the sender view settings. It returns `EmbeddedSendCreated` with `SendUrl` and `DocumentId`. The Node, Python, Java and PHP SDKs call this `createEmbeddedRequestUrlTemplate` with an `EmbeddedSendTemplateFormRequest`. Send the saved draft later with `documentClient.SendDocumentFromDraft(documentId)` (the other SDKs call it `draftSend`).
 
 ---
 
@@ -705,7 +703,7 @@ Console.WriteLine($"Status: {details.Status}");
 
 | Docusign Status | BoldSign Status | Notes |
 |---|---|---|
-| `created` | `Draft` | Created through an embedded request and saved; sent later with `DraftSend` |
+| `created` | `Draft` | Created through an embedded request and saved; sent later with `SendDocumentFromDraft` |
 | `sent` | `InProgress` | Document sent, awaiting signatures |
 | `delivered` | `InProgress` | Viewed but not yet signed |
 | `completed` | `Completed` | All signers finished |
@@ -729,12 +727,15 @@ File.WriteAllBytes("signed-combined.pdf", documents);
 
 ```csharp
 // BoldSign: Download signed document
-var pdf = documentClient.DownloadDocument(documentId);
-File.WriteAllBytes("signed.pdf", pdf);
+// Both calls return a Stream, not byte[]
+using (var pdf = documentClient.DownloadDocument(documentId))
+using (var file = File.Create("signed.pdf"))
+    pdf.CopyTo(file);
 
 // Download audit trail (Certificate of Completion equivalent)
-var audit = documentClient.DownloadAuditLog(documentId);
-File.WriteAllBytes("audit-trail.pdf", audit);
+using (var audit = documentClient.DownloadAuditLog(documentId))
+using (var file = File.Create("audit-trail.pdf"))
+    audit.CopyTo(file);
 ```
 
 ---
@@ -838,15 +839,15 @@ documentClient.DeleteDocument(documentId);
 var senderIdentityClient = new SenderIdentityClient(apiClient);
 
 // Step 1: Register tenant identity (one-time). BoldSign emails the user for approval.
-senderIdentityClient.CreateSenderIdentity(new SenderIdentityRequest
-{
-    Name = "Acme Corp",
-    Email = "admin@acme.com"
-});
+senderIdentityClient.CreateSenderIdentity(new SenderIdentityRequest(
+    name: "Acme Corp",
+    email: "admin@acme.com",
+    notificationSettings: new NotificationSettings()));
 
 // Step 2 (only if needed): resend the approval email, or ask again after a decline
 // senderIdentityClient.ResendInvitation("admin@acme.com");   // not approved yet
-// senderIdentityClient.RerequestSenderIdentity("admin@acme.com"); // declined
+// senderIdentityClient.GetProperties(email: "admin@acme.com");  // check the approval status
+// TODO(boldsign-migration): the C# SDK (BoldSign.Api 7.4.0) has no re-request call for a declined identity; use the REST API or the web app
 // Tenant clicks Approve → SenderIdentityVerified webhook fires
 
 // Step 3: Send on behalf of tenant
